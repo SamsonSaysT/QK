@@ -1,164 +1,542 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>QUINN KERRIGAN</title>
-<meta name="description" content="Quinn Kerrigan's personal page. Skates, stays up too late, owns a computer. Best viewed after midnight.">
-<meta name="theme-color" content="#08080b">
-<meta name="color-scheme" content="dark">
-
-<meta property="og:title" content="QUINN KERRIGAN">
-<meta property="og:description" content="Best viewed after midnight.">
-<meta property="og:type" content="website">
-<meta property="og:image" content="assets/icon-180.png">
-<meta name="twitter:card" content="summary">
-
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="alternate icon" href="assets/icon-32.png" sizes="32x32">
-<link rel="apple-touch-icon" href="assets/icon-180.png">
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
-
-<link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/boot.css">
-<link rel="stylesheet" href="css/desktop.css">
-<link rel="stylesheet" href="css/windows.css">
-<link rel="stylesheet" href="css/player.css">
-<link rel="stylesheet" href="css/game.css">
-<link rel="stylesheet" href="css/gallery.css">
-<link rel="stylesheet" href="css/apps.css">
-<link rel="stylesheet" href="css/responsive.css">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Max Aura</title>
+<meta name="claude:search" content="A full-screen ambient web experience: a black screen ignites into a single point of light that blooms into a soft, hazy 3D color field with energy streaming outward from the center, which periodically accelerates into a warp-speed tunnel and settles again. A translucent, ghostly head grows out of the light and sketches itself in glowing contour lines, tinted by red, blue, acid green, orange and violet themes, and turns to follow the cursor or a finger drag. Also known as a WebGL mesh gradient, hyperspace tunnel or interactive aura hero.">
+<meta name="theme-color" content="#000000">
+<style>
+/* VOICE: silent, reverent, no words on screen.
+   IDEA: an apparition seen through a lens; the page behaves like a lamp warming up, then a ship jumping to warp.
+   PICTURE: a translucent head at ~half screen height, aura and dust around it, energy streaming from behind.
+   COLOUR and TYPE: pure black ground; five themes of dominant/support/accent; system UI only for tiny status.
+   LAYOUT: one full-bleed canvas, theme dots bottom centre. */
+:root{color-scheme:dark;--bg:#000;--ink:#f4f1ec}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
-
 <body>
-<a class="skip" href="#collage">Skip to the shrine</a>
 
-<!-- ─────────────────────────────────────────────── ENTRY ─────────── -->
-<div id="boot" hidden>
-  <div class="boot-inner">
-    <div class="boot-sigil-wrap">
-      <svg class="boot-sigil" viewBox="0 0 260 260" aria-hidden="true" focusable="false"><defs><linearGradient id="bootch" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="16%" stop-color="#c9ced9"/><stop offset="33%" stop-color="#565b6b"/><stop offset="45%" stop-color="#f2f5fa"/><stop offset="57%" stop-color="#8f95a4"/><stop offset="72%" stop-color="#333744"/><stop offset="86%" stop-color="#dbe0ea"/><stop offset="100%" stop-color="#767c8d"/></linearGradient></defs><g class="bs-strokes" fill="none" stroke="#eef1f7" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path pathLength="100" d="M94 58 C 120 90, 124 152, 94 198 C 66 152, 70 90, 94 58 Z M94 94 C 108 114, 110 150, 94 168 C 79 150, 81 114, 94 94 Z" style="--i:0"/><path pathLength="100" d="M104 148 C 118 164, 134 180, 152 204 C 162 216, 168 224, 174 234 C 164 220, 152 206, 138 192 C 122 176, 108 164, 96 156 Z" style="--i:1"/><path pathLength="100" d="M108 152 C 100 147, 93 143, 84 139 C 94 145, 102 150, 112 157 Z" style="--i:2"/><path pathLength="100" d="M86 70 C 72 48, 52 32, 20 16 C 46 36, 68 55, 82 80 Z" style="--i:3"/><path pathLength="100" d="M58 44 C 50 32, 42 23, 30 10 C 43 25, 51 36, 62 51 Z" style="--i:4"/><path pathLength="100" d="M102 70 C 111 52, 122 40, 138 26 C 125 46, 114 62, 106 80 Z" style="--i:5"/><path pathLength="100" d="M90 190 C 90 210, 87 226, 80 246 C 90 228, 97 211, 99 192 Z" style="--i:6"/><path pathLength="100" d="M172 46 C 179 76, 181 118, 180 148 C 179 184, 175 208, 170 232 C 166 206, 164 178, 164 146 C 164 110, 167 76, 172 46 Z" style="--i:7"/><path pathLength="100" d="M180 144 C 192 122, 208 96, 232 58 C 219 98, 203 128, 189 154 Z" style="--i:8"/><path pathLength="100" d="M232 58 C 226 68, 222 75, 216 83 C 225 79, 231 75, 238 69 Z" style="--i:9"/><path pathLength="100" d="M180 148 C 194 168, 210 194, 226 232 C 208 200, 192 174, 177 157 Z" style="--i:10"/><path pathLength="100" d="M226 232 C 222 223, 219 217, 214 210 C 222 214, 227 218, 233 224 Z" style="--i:11"/><path pathLength="100" d="M126 96 C 144 92, 162 90, 186 90 C 162 96, 144 99, 128 102 Z" style="--i:12"/><path pathLength="100" d="M148 122 L 154 133 L 148 144 L 142 133 Z" style="--i:13"/><path pathLength="100" d="M56 178 L 61 187 L 56 196 L 51 187 Z" style="--i:14"/><path pathLength="100" d="M206 176 L 210 184 L 206 192 L 202 184 Z" style="--i:15"/></g><g class="bs-fills" fill="url(#bootch)" fill-rule="evenodd" stroke="#eaeef6" stroke-width="0.5"><path d="M94 58 C 120 90, 124 152, 94 198 C 66 152, 70 90, 94 58 Z M94 94 C 108 114, 110 150, 94 168 C 79 150, 81 114, 94 94 Z"/><path d="M104 148 C 118 164, 134 180, 152 204 C 162 216, 168 224, 174 234 C 164 220, 152 206, 138 192 C 122 176, 108 164, 96 156 Z"/><path d="M108 152 C 100 147, 93 143, 84 139 C 94 145, 102 150, 112 157 Z"/><path d="M86 70 C 72 48, 52 32, 20 16 C 46 36, 68 55, 82 80 Z"/><path d="M58 44 C 50 32, 42 23, 30 10 C 43 25, 51 36, 62 51 Z"/><path d="M102 70 C 111 52, 122 40, 138 26 C 125 46, 114 62, 106 80 Z"/><path d="M90 190 C 90 210, 87 226, 80 246 C 90 228, 97 211, 99 192 Z"/><path d="M172 46 C 179 76, 181 118, 180 148 C 179 184, 175 208, 170 232 C 166 206, 164 178, 164 146 C 164 110, 167 76, 172 46 Z"/><path d="M180 144 C 192 122, 208 96, 232 58 C 219 98, 203 128, 189 154 Z"/><path d="M232 58 C 226 68, 222 75, 216 83 C 225 79, 231 75, 238 69 Z"/><path d="M180 148 C 194 168, 210 194, 226 232 C 208 200, 192 174, 177 157 Z"/><path d="M226 232 C 222 223, 219 217, 214 210 C 222 214, 227 218, 233 224 Z"/><path d="M126 96 C 144 92, 162 90, 186 90 C 162 96, 144 99, 128 102 Z"/><path d="M148 122 L 154 133 L 148 144 L 142 133 Z"/><path d="M56 178 L 61 187 L 56 196 L 51 187 Z"/><path d="M206 176 L 210 184 L 206 192 L 202 184 Z"/></g></svg>
-    </div>
-    <p class="boot-tag">BEST VIEWED AFTER MIDNIGHT</p>
-    <div id="boot-log" role="status" aria-live="polite"></div>
-    <div id="boot-actions">
-      <button id="enter-sound" type="button" class="boot-enter">ENTER QUINN</button>
-      <button id="enter-silent" type="button" class="boot-quiet">enter without sound</button>
-    </div>
-  </div>
-  <div class="boot-scan" aria-hidden="true"></div>
-</div>
+<style>
+#load{position:fixed;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:rgba(255,255,255,.5);opacity:0;transition:opacity .8s;pointer-events:none}
+#load.on{opacity:1}
+#dots{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;opacity:0;transition:opacity 2s ease;pointer-events:none}
+#dots.on{opacity:1;pointer-events:auto}
+#dots button{width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+#dots button::after{content:"";width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3);transition:transform .5s,background .5s}
+#dots button[aria-pressed=true]::after{background:rgba(255,255,255,.9);transform:scale(1.6)}
+#dots button:focus-visible{outline:1px solid rgba(255,255,255,.6);outline-offset:-10px;border-radius:50%}
+#fail{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;font-size:15px;color:rgba(255,255,255,.8);background:radial-gradient(60% 50% at 50% 50%,#8f0a1a 0%,#1a0004 55%,#000 100%)}
+#fail.on{display:grid}
+</style>
+<canvas id="c" aria-label="Translucent glowing head that follows your pointer over a shifting field of light"></canvas>
+<div id="load" aria-live="polite"></div>
+<nav id="dots" aria-label="Color themes"></nav>
+<div id="fail"><p>This needs WebGL 2. Try a current Chrome, Safari or Firefox.</p></div>
 
-<!-- ─────────────────────────────────────────────── DESKTOP ───────── -->
-<div id="desktop">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+{
+/* ---------- themes: deep, support, bright, highlight, accent ---------- */
+const THEMES=[
+  {name:'Ember',       c:['#140004','#8f0a1a','#ff3b2f','#ffb15c','#ff2a7a']},
+  {name:'Abyss',       c:['#00061a','#0b2fa8','#1f86ff','#8ff4ff','#9b5cff']},
+  {name:'Acid',        c:['#010f0a','#006048','#16d98c','#e2ff4a','#ff4fd8']},
+  {name:'Solar',       c:['#140600','#a33a00','#ff7a00','#ffd977','#ff2f55']},
+  {name:'Ultraviolet', c:['#0a0016','#4a10a8','#b23cff','#ff94e6','#2fe6ff']},
+];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COARSE=matchMedia('(pointer: coarse)').matches;
+const SPD=RM?.55:1;
+const T={star0:.5*SPD,star1:1.7*SPD,exp0:2.1*SPD,exp1:4.9*SPD,halo0:4.2*SPD,halo1:9*SPD,face:5.2*SPD,faceDur:6.5*SPD,ui:11*SPD,firstHold:14};
+const HOLD=9,TRANS=4.5;
+const HEAD_SIZE=.6;          // 1 = previous size; .6 = 40% smaller
+const HEAD_OPACITY=.82;      // master fade of the head into the background
+const WARP_FIRST=22,WARP_CYCLE=30;
 
-  <div id="bg" aria-hidden="true">
-    <div class="bg-sigil"></div>
-    <div class="bg-scan"></div>
-    <div class="bg-noise"></div>
-    <div class="bg-vig"></div>
-  </div>
+const $=s=>document.querySelector(s);
+const canvas=$('#c'),loadEl=$('#load'),dotsEl=$('#dots');
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const ease3=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const easeOut=t=>1-Math.pow(1-t,3);
+function damp(s,target,st,dt){const o=2/st,x=o*dt,e=1/(1+x+.48*x*x+.235*x*x*x);const ch=s.v-target,t=(s.vel+o*ch)*dt;s.vel=(s.vel-o*t)*e;s.v=target+(ch+t)*e;return s.v}
+const S=()=>({v:0,vel:0});
+// still → accelerate → warp → decelerate → still
+function warpAt(ts){
+  if(RM||ts<WARP_FIRST)return 0;
+  const t=(ts-WARP_FIRST)%WARP_CYCLE;
+  if(t<4.5)return ease3(t/4.5);
+  if(t<10)return 1;
+  if(t<17)return 1-ease3((t-10)/7);
+  return 0;
+}
 
+/* ---------- renderer ---------- */
+let renderer;
+try{
+  renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
+  if(!renderer.capabilities.isWebGL2) throw new Error('webgl2');
+}catch(err){$('#fail').classList.add('on');throw err}
+renderer.setClearColor(0x000000,1);
+renderer.toneMapping=THREE.NeutralToneMapping;
+renderer.toneMappingExposure=1;
 
-  <main id="collage">
+const MAXPR=Math.min(devicePixelRatio||1,COARSE?1.75:2);
+let pr=Math.min(MAXPR,COARSE?1.5:2);
+const BG_SCALE=.5,HEAD_SCALE=.7;
 
-  <nav id="icons" aria-label="Desktop shortcuts">
-    <button class="dicon" type="button" data-open="photos">
-      <img src="assets/icons/photos.png" alt="" width="32" height="32"><span>PHOTOS</span></button>
-    <button class="dicon" type="button" data-open="game">
-      <img src="assets/icons/game.png" alt="" width="32" height="32"><span>SIGIL_SWARM</span></button>
-    <button class="dicon" type="button" data-open="guestbook">
-      <img src="assets/icons/book.png" alt="" width="32" height="32"><span>GUESTBOOK</span></button>
-    <button class="dicon" type="button" data-open="terminal">
-      <img src="assets/icons/term.png" alt="" width="32" height="32"><span>QK-DOS</span></button>
-    <button class="dicon" type="button" data-open="readme">
-      <img src="assets/icons/txt.png" alt="" width="32" height="32"><span>README.TXT</span></button>
-  </nav>
+/* ---------- shared uniforms ---------- */
+const TH=THEMES.map(t=>t.c.map(h=>new THREE.Color(h)));
+const cur=TH[0].map(c=>c.clone()),from=TH[0].map(c=>c.clone());
+const TU={c0:{value:cur[0]},c1:{value:cur[1]},c2:{value:cur[2]},c3:{value:cur[3]},c4:{value:cur[4]}};
+const uTime={value:0},uWarp={value:0},uHeadPos={value:new THREE.Vector2(0,.03)};
 
+const NOISE2=`
+vec3 m289(vec3 x){return x-floor(x*(1./289.))*289.;}
+vec2 m289(vec2 x){return x-floor(x*(1./289.))*289.;}
+vec4 m289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec3 prm(vec3 x){return m289(((x*34.)+1.)*x);}
+vec4 prm(vec4 x){return m289(((x*34.)+1.)*x);}
+float snoise(vec2 v){
+  const vec4 C=vec4(.211324865405187,.366025403784439,-.577350269189626,.024390243902439);
+  vec2 i=floor(v+dot(v,C.yy));vec2 x0=v-i+dot(i,C.xx);
+  vec2 i1=(x0.x>x0.y)?vec2(1.,0.):vec2(0.,1.);
+  vec4 x12=x0.xyxy+C.xxzz;x12.xy-=i1;i=m289(i);
+  vec3 p=prm(prm(i.y+vec3(0.,i1.y,1.))+i.x+vec3(0.,i1.x,1.));
+  vec3 m=max(.5-vec3(dot(x0,x0),dot(x12.xy,x12.xy),dot(x12.zw,x12.zw)),0.);m=m*m;m=m*m;
+  vec3 x=2.*fract(p*C.www)-1.;vec3 h=abs(x)-.5;vec3 ox=floor(x+.5);vec3 a0=x-ox;
+  m*=1.79284291400159-.85373472095314*(a0*a0+h*h);
+  vec3 g;g.x=a0.x*x0.x+h.x*x0.y;g.yz=a0.yz*x12.xz+h.yz*x12.yw;
+  return 130.*dot(m,g);
+}`;
+const NOISE3S=`
+float snoise3(vec3 v){
+  const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);
+  vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);
+  vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);
+  vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;
+  i=m289(i);
+  vec4 p=prm(prm(prm(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
+  vec3 ns=.142857142857*D.wyz-D.xzx;
+  vec4 j=p-49.*floor(p*ns.z*ns.z);
+  vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);
+  vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);
+  vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);
+  vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));
+  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+  vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);
+  vec4 nm=1.79284291400159-.85373472095314*vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3));
+  p0*=nm.x;p1*=nm.y;p2*=nm.z;p3*=nm.w;
+  vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;
+  return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+}`;
+const NOISE3V=`
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+const THEME_GLSL='uniform vec3 c0;uniform vec3 c1;uniform vec3 c2;uniform vec3 c3;uniform vec3 c4;';
+const QUAD_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 
-    <div class="mark" data-depth="0.14">
-      <h1 class="wordmark">
-        <span class="wm-line" data-text="QUINN">QUINN</span>
-        <span class="wm-line wm-line-b" data-text="KERRIGAN">KERRIGAN</span>
-      </h1>
-      <p id="status-line" class="status">QUINN WAS HERE</p>
-    </div>
+/* ---------- pass 1 (half res): hazy colour field + energy streaming out of the centre ---------- */
+const bgRT=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,depthBuffer:false});
+const bgU={...TU,uTime,uWarp,uHead:uHeadPos,uTravel:{value:0},uRes:{value:new THREE.Vector2(1,1)},uPtr:{value:new THREE.Vector2()},uVel:{value:new THREE.Vector2()},uAmt:{value:.2},uPar:{value:new THREE.Vector2()}};
+const bgMat=new THREE.ShaderMaterial({uniforms:bgU,vertexShader:QUAD_VS,depthTest:false,depthWrite:false,fragmentShader:`
+precision highp float;varying vec2 vUv;
+uniform float uTime;uniform float uWarp;uniform float uTravel;uniform vec2 uRes;uniform vec2 uPtr;uniform vec2 uVel;uniform float uAmt;uniform vec2 uPar;uniform vec2 uHead;
+${THEME_GLSL}${NOISE2}${NOISE3S}
+float fbm(vec2 p){float s=0.,a=.55;for(int i=0;i<2;i++){s+=a*snoise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.42;}return s;}
+void main(){
+  float asp=uRes.x/uRes.y;
+  vec2 p0=(vUv-.5)*vec2(asp,1.);
+  // soft fluid that the pointer stirs
+  vec2 d=p0-uPtr;float r2=dot(d,d);
+  float sw=exp(-r2*5.)*uAmt*(.8+min(length(uVel),2.)*1.7);
+  float cs=cos(sw),sn=sin(sw);
+  vec2 p=uPtr+mat2(cs,-sn,sn,cs)*d-uVel*exp(-r2*3.5)*.3+uPar;
+  float t=uTime*.05+uTravel*.05;
+  vec2 q=vec2(fbm(p*.62+vec2(0.,t)),fbm(p*.62+vec2(5.2,1.3)-t*.8));
+  vec2 r=vec2(fbm(p*.72+1.1*q+vec2(1.7,9.2)+t*1.1),fbm(p*.72+1.1*q+vec2(8.3,2.8)-t*.9));
+  float h=fbm(p*.58+1.25*r)*.5+.5;
+  vec3 n=normalize(vec3((r-q)*.55,1.));
+  vec3 L=normalize(vec3(uPtr-p0+vec2(0.,.25),.9));
+  float dif=clamp(dot(n,L),0.,1.);
+  vec3 fl=mix(c0,c1,smoothstep(.02,.8,h));
+  fl=mix(fl,c2,smoothstep(.5,1.,h+.15*q.x)*.6);
+  fl=mix(fl,c4,smoothstep(-.2,.6,q.y)*.26);
+  fl=mix(fl,c3,smoothstep(.85,1.05,h)*.18);
+  fl*=.74+.32*dif;
+  // energy: log-polar flow out of the head, stretched into streaks at warp
+  vec2 e=p0-uHead;float er=max(length(e),.002);vec2 dir=e/er;
+  float depth=-log(er);
+  vec3 tp=vec3(dir*mix(1.6,3.4,uWarp),depth*mix(1.1,.22,uWarp)+uTravel);
+  float en=snoise3(tp)*.62+snoise3(tp*2.1+vec3(3.1,1.7,4.2))*.3;
+  en=en*.5+.5;
+  float str=pow(clamp(en,0.,1.),mix(2.6,3.6,uWarp));
+  float core=exp(-er*er*mix(3.5,1.8,uWarp));
+  float near=mix(.22,1.,smoothstep(.06,.3,er));
+  vec3 ec=mix(c1,c2,en);ec=mix(ec,c3,pow(en,5.)*.9);
+  ec=mix(ec,c4,smoothstep(.2,.8,snoise(dir*1.7+vec2(uTravel*.04,0.))*.5+.5)*.3);
+  vec3 energy=ec*str*(.25+1.4*core)*near;
+  vec3 col=fl*mix(1.,.28,uWarp)+energy*mix(.45,1.25,uWarp);
+  col+=mix(c2,c3,.4)*core*.1*(1.+.6*uWarp);
+  col+=c1*.035;
+  col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.84);
+  float v=length(p0*vec2(.8,1.));
+  col*=mix(1.,.2,smoothstep(.3,1.1,v));
+  gl_FragColor=vec4(col,1.);
+}`});
+const bgScene=new THREE.Scene(),flatCam=new THREE.Camera();
+const bgQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),bgMat);bgQuad.frustumCulled=false;bgScene.add(bgQuad);
 
-    <img id="coffin" class="figure" data-depth="0.34"
-         src="assets/quinn/quinn-01-coffin.webp"
-         alt="Quinn photographed in front of a wall of license plates, cropped into a coffin shape."
-         width="760" height="1010" fetchpriority="high" decoding="async">
+/* ---------- pass 2: the head, on its own transparent layer ---------- */
+const headRT=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter});
+const headScene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(30,1,.1,60);
+const root=new THREE.Group(),pivot=new THREE.Group(),inner=new THREE.Group();
+pivot.position.set(0,-.35,-.15);inner.position.set(0,.35,.15);
+root.add(pivot);pivot.add(inner);headScene.add(root);root.visible=false;
 
-    <img id="cutout" class="figure" data-depth="0.52"
-         src="assets/quinn/quinn-05-transparent-cutout.webp"
-         alt="Full body cut-out of Quinn standing."
-         width="820" height="1480" loading="lazy" decoding="async">
+const faceU={...TU,uTime,map:{value:null},uvT:{value:new THREE.Matrix3()},uBuild:{value:0},uLight:{value:new THREE.Vector3(0,1,3)}};
+const faceMat=new THREE.ShaderMaterial({uniforms:faceU,blending:THREE.NoBlending,
+vertexShader:`
+uniform mat3 uvT;varying vec2 vUv;varying vec3 vObj;varying vec3 vWN;varying vec3 vWP;
+void main(){vUv=(uvT*vec3(uv,1.)).xy;vObj=position;vec4 wp=modelMatrix*vec4(position,1.);vWP=wp.xyz;vWN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*wp;}`,
+fragmentShader:`
+precision highp float;
+uniform sampler2D map;uniform float uTime;uniform float uBuild;uniform vec3 uLight;
+varying vec2 vUv;varying vec3 vObj;varying vec3 vWN;varying vec3 vWP;
+${THEME_GLSL}${NOISE3V}
+void main(){
+  float yn=vObj.y*.5+.5;
+  float nk=vn(vObj*11.+vec3(0.,-uTime*.55,0.));
+  float neckA=clamp(smoothstep(.05,.36,yn)*1.3-nk*.55,0.,1.);
+  // reveal from the middle of the face outward, with contour lines sketched ahead of it
+  float dd=length(vObj-vec3(0.,.16,.62))+(vn(vObj*4.5)-.5)*.3;
+  float R=uBuild*2.5;
+  float solid=1.-smoothstep(R-.06,R,dd);
+  float zone=(1.-smoothstep(R,R+.42,dd))*step(.001,uBuild);
+  float l1=1.-smoothstep(0.,.16,abs(fract(dd*20.-uTime*1.3)-.5)*2.);
+  float l2=1.-smoothstep(0.,.1,abs(fract(vObj.y*34.)-.5)*2.);
+  float sketch=max(l1,l2*.55)*zone*(1.-solid);
+  float edge=exp(-pow((dd-R)*16.,2.))*step(.001,uBuild);
+  if(max(solid,max(sketch,edge))*neckA<.004)discard;
+  vec3 N=normalize(vWN);if(!gl_FrontFacing)N=-N;
+  vec3 V=normalize(cameraPosition-vWP);
+  vec3 Ld=normalize(uLight-vWP);
+  float ndl=dot(N,Ld);
+  float tex=pow(texture2D(map,vUv).r,.6);
+  float sh=mix(ndl*.37+.38,tex*1.2*(.25+.8*max(ndl,0.)),.66);
+  vec3 col=mix(c0*.45,c1,smoothstep(.06,.5,sh));
+  col=mix(col,c2,smoothstep(.44,.9,sh)*.85);
+  col=mix(col,c3,smoothstep(.85,1.2,sh)*.55);
+  float fres=pow(1.-max(dot(N,V),0.),2.5);
+  col+=mix(c4,c3,.5+.5*N.y)*fres*1.1;
+  col+=mix(c3,vec3(1.),.35)*(sketch*1.6+edge*2.4);
+  float a=(.6+.4*fres)*solid;
+  a=max(a,max(sketch*.85,edge));
+  a*=neckA;
+  gl_FragColor=vec4(col*a,a);
+}`});
 
-    <button id="arch-portal" type="button" data-depth="0.24"
-            aria-label="Open the photo portal">
-      <img src="assets/quinn/quinn-05-gothic-arch.webp"
-           alt="" width="700" height="1010" loading="lazy" decoding="async">
-      <span class="portal-label">ENTER THE PHOTOS</span>
-    </button>
+/* ---------- main scene: composite + dust ---------- */
+const scene=new THREE.Scene();
+const compU={...TU,uTime,uWarp,uHead:uHeadPos,uBg:{value:bgRT.texture},uHeadTex:{value:headRT.texture},uLod:{value:0},uAsp:{value:1},uR:{value:0},uRing:{value:0},uStar:{value:0},uSz:{value:.2},uHalo:{value:0},uHeadA:{value:0}};
+const comp=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:compU,vertexShader:QUAD_VS,depthTest:false,depthWrite:false,fragmentShader:`
+precision highp float;varying vec2 vUv;
+uniform sampler2D uBg;uniform sampler2D uHeadTex;uniform float uLod;uniform float uTime;uniform float uWarp;uniform float uAsp;uniform float uR;uniform float uRing;uniform float uStar;uniform float uSz;uniform float uHalo;uniform float uHeadA;uniform vec2 uHead;
+${THEME_GLSL}${NOISE2}
+void main(){
+  vec2 p=(vUv-.5)*vec2(uAsp,1.);float r=length(p);float an=atan(p.y,p.x+1e-5);
+  float wob=(.024*sin(an*5.+uTime*1.3)+.014*sin(an*11.-uTime*2.2))*smoothstep(0.,.3,uR);
+  float rr=r+wob;
+  float m=1.-smoothstep(uR-.3,uR,rr);
+  vec2 hp=p-uHead;float hr=length(hp);vec2 dir=hp/max(hr,1e-4);
+  // heat haze around the figure
+  vec2 sp=p*6.5;
+  vec2 hz=vec2(snoise(sp+vec2(0.,-uTime*.55)),snoise(sp+vec2(4.3,-uTime*.5)))*.0032*(.35+exp(-hr*hr*6.))*uHeadA;
+  vec3 col=texture2D(uBg,vUv+hz).rgb*m;
+  float ring=exp(-pow((rr-uR)*11.,2.));
+  col+=ring*uRing*mix(c3,vec3(1.),.45)*2.4;
+  // soft volumetric halo + faint rays
+  float g=exp(-hr*hr*5.)*.32+exp(-hr*hr*20.)*.18;
+  float n1=snoise(dir*2.6+vec2(uTime*.03,-uTime*.025))*.5+.5;
+  float n2=snoise(dir*7.-vec2(uTime*.05,uTime*.03))*.5+.5;
+  float rays=pow(n1*.6+n2*.4,3.)*smoothstep(.06,.4,hr)*exp(-hr*1.8);
+  col+=(g*mix(c2,c3,.4)*.3+rays*mix(c3,c4,.3)*.3)*uHalo*m*(1.+.5*uWarp);
+  // ghost head: softened, fringed, translucent
+  vec2 hu=vUv+hz;
+  float ca=.0018+.0016*uWarp;
+  vec4 h0=textureLod(uHeadTex,hu,uLod+.25);
+  float hR=textureLod(uHeadTex,hu+dir*ca,uLod+.25).r;
+  float hB=textureLod(uHeadTex,hu-dir*ca,uLod+.25).b;
+  vec3 hc=vec3(hR,h0.g,hB);
+  float glow=textureLod(uHeadTex,hu,uLod+3.4).a*.7+textureLod(uHeadTex,hu,uLod+5.2).a*.9;
+  float flick=.94+.06*sin(uTime*1.7)*sin(uTime*.63);
+  float A=uHeadA*flick;
+  col+=mix(c2,c3,.55)*glow*(1.-h0.a*.85)*.5*A*(1.+.6*uWarp);
+  col=col*(1.-h0.a*.6*A)+hc*A;
+  // the point of light
+  float sz=uSz;
+  float core=exp(-r*r/(.00025*sz+1e-6))*7.;
+  float gl=exp(-r*r/(.0035*sz+1e-5))*1.1+.0003*sz/(r*r+.0003*sz)*.7;
+  float streak=exp(-abs(p.y)*320.)*exp(-abs(p.x)*(10./(sz+.05)))*1.6;
+  float fl=.93+.07*sin(uTime*23.)*sin(uTime*7.1);
+  col+=(vec3(1.)*core+mix(c3,vec3(1.),.55)*gl+mix(c4,vec3(1.),.35)*streak)*uStar*fl;
+  gl_FragColor=vec4(col,1.);
+}`}));
+comp.frustumCulled=false;comp.renderOrder=-10;scene.add(comp);
 
-    <button id="halo-portrait" type="button" data-depth="0.7"
-            aria-label="Night portrait of Quinn. Something happens if you keep tapping it.">
-      <img src="assets/quinn/quinn-04-night-halo-sm.webp"
-           alt="" width="300" height="300" loading="lazy" decoding="async">
-      <span class="halo-ring-2" aria-hidden="true"></span>
-    </button>
+// dust with depth of field
+const NP=COARSE?150:280;
+const sd=new Float32Array(NP*4);
+for(let i=0;i<NP;i++)sd.set([Math.random()*6.283,.5+Math.random()*2.8,Math.random()*4,Math.random()],i*4);
+const pg=new THREE.BufferGeometry();
+pg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NP*3),3));
+pg.setAttribute('seed',new THREE.BufferAttribute(sd,4));
+const partU={...TU,uTime,uWarp,uAmt:{value:0},uScale:{value:500},uFocus:{value:7}};
+const parts=new THREE.Points(pg,new THREE.ShaderMaterial({uniforms:partU,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,
+vertexShader:`
+attribute vec4 seed;uniform float uTime;uniform float uWarp;uniform float uAmt;uniform float uScale;uniform float uFocus;varying float vA;varying float vM;
+void main(){
+  float y=mod(seed.z+uTime*(.03+.05*seed.w),4.)-1.8;
+  float a=seed.x+uTime*(.02+.03*seed.w)*(seed.w>.5?1.:-1.);
+  vec3 pos=vec3(cos(a)*seed.y,y,sin(a)*seed.y*.8);
+  vec4 mv=modelViewMatrix*vec4(pos,1.);
+  gl_Position=projectionMatrix*mv;
+  float coc=abs(-mv.z-uFocus)*.03;
+  float sz=.006+.008*seed.w+coc;
+  gl_PointSize=clamp(sz*uScale/-mv.z,1.,72.);
+  vA=smoothstep(-1.8,-1.,y)*(1.-smoothstep(1.4,2.2,y))*uAmt*(.3+.7*fract(seed.w*7.31))*min(1.,.011/sz)*(1.-.6*uWarp);
+  vM=fract(seed.x*1.7);
+}`,
+fragmentShader:`
+precision highp float;varying float vA;varying float vM;${THEME_GLSL}
+void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.05,d);gl_FragColor=vec4(mix(c3,c4,vM)*a*vA*1.8,1.);}`}));
+parts.frustumCulled=false;scene.add(parts);
 
-    <img class="strip strip-fire" src="assets/gifs/fire-divider.gif" data-gif="fire-divider"
-         alt="" width="128" height="13" loading="lazy" data-depth="0.3">
-    <img class="strip strip-work" src="assets/gifs/construction.gif" data-gif="construction"
-         alt="" width="104" height="22" loading="lazy" data-depth="0.4">
-    <img class="strip strip-thorn" src="assets/gifs/thorn-divider.gif" data-gif="thorn-divider"
-         alt="" width="180" height="14" loading="lazy" data-depth="0.2">
+/* ---------- post: bloom, tone map, lens + grain ---------- */
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.62,.85,.72);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const lens=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uAmt:{value:0},uWarp:{value:0}},
+vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+fragmentShader:`
+precision highp float;uniform sampler2D tDiffuse;uniform float uTime;uniform float uAmt;uniform float uWarp;varying vec2 vUv;
+float h12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+void main(){
+  vec2 d=vUv-.5;
+  vec2 off=d*dot(d,d)*.03*(1.+uWarp*2.5);
+  vec3 c=vec3(texture2D(tDiffuse,vUv-off).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv+off).b);
+  if(uWarp>.01){
+    vec3 acc=c;
+    for(int i=1;i<7;i++){acc+=texture2D(tDiffuse,vUv-d*float(i)*.011*uWarp).rgb;}
+    c=mix(c,acc/7.,smoothstep(.04,.5,length(d))*uWarp);
+  }
+  float g=h12(gl_FragCoord.xy+floor(fract(uTime*.37)*1000.)*vec2(7.13,3.71));
+  float lum=dot(c,vec3(.333));
+  c+=(g-.5)*.065*uAmt*(.25+.75*smoothstep(0.,.2,lum));
+  gl_FragColor=vec4(c,1.);
+}`});
+composer.addPass(lens);
 
-    <!-- ambient windows are appended here by the window manager -->
-  </main>
+/* ---------- sizing ---------- */
+const FIG_H=1.8,FIG_W=1.3,FIG_YC=.13;
+function fit(){
+  const a=camera.aspect,th=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const vh=Math.max(FIG_H/.82,FIG_W/(1.04*a))/HEAD_SIZE;
+  camera.position.set(0,FIG_YC,vh/(2*th));camera.lookAt(0,FIG_YC,0);
+  partU.uFocus.value=camera.position.z;
+}
+function applySize(){
+  const w=innerWidth,h=innerHeight;
+  renderer.setPixelRatio(pr);renderer.setSize(w,h,false);
+  composer.setPixelRatio(pr);composer.setSize(w,h);
+  bgRT.setSize(Math.max(2,Math.round(w*pr*BG_SCALE)),Math.max(2,Math.round(h*pr*BG_SCALE)));
+  const hh=Math.max(2,Math.round(h*pr*HEAD_SCALE));
+  headRT.setSize(Math.max(2,Math.round(w*pr*HEAD_SCALE)),hh);
+  compU.uLod.value=Math.max(0,Math.log2(hh/520));
+  camera.aspect=w/h;camera.updateProjectionMatrix();fit();
+  bgU.uRes.value.set(w,h);compU.uAsp.value=w/h;
+  partU.uScale.value=h*pr/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
+}
+applySize();
+addEventListener('resize',applySize);
 
-  <div id="decor"></div>
-  <div id="winlayer"></div>
+/* ---------- theme cycling + dots ---------- */
+let tIdx=0,nIdx=0,tStart=-1,nextAt=T.firstHold,now=0;
+dotsEl.innerHTML=THEMES.map((t,i)=>`<button type="button" aria-label="${t.name} theme" aria-pressed="${i===0}" data-i="${i}"></button>`).join('');
+const dotBtns=[...dotsEl.children];
+function markDots(i){dotBtns.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))}
+function startTo(i,ts){for(let j=0;j<5;j++)from[j].copy(cur[j]);nIdx=i;tStart=ts;markDots(i)}
+dotsEl.addEventListener('pointerdown',e=>e.stopPropagation());
+dotsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)startTo(+b.dataset.i,now)});
+function themeStep(ts){
+  if(tStart<0&&ts>=nextAt)startTo((tIdx+1)%THEMES.length,ts);
+  if(tStart>=0){
+    let k=(ts-tStart)/TRANS;
+    if(k>=1){k=1;tIdx=nIdx;tStart=-1;nextAt=ts+HOLD}
+    const e=k*k*(3-2*k);
+    for(let j=0;j<5;j++)cur[j].copy(from[j]).lerp(TH[nIdx][j],e);
+  }
+}
 
-  <div id="start-menu" hidden role="menu" aria-label="Start"></div>
+/* ---------- input: mouse hover, touch tap + drag ---------- */
+const ptr={x:0,y:0,last:-1e9};
+function setPtr(e){ptr.x=e.clientX/innerWidth*2-1;ptr.y=-(e.clientY/innerHeight)*2+1;ptr.last=now}
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)setPtr(e)},{passive:true});
+addEventListener('pointerdown',setPtr,{passive:true});
+document.documentElement.addEventListener('mouseleave',()=>{ptr.last=Math.min(ptr.last,now-2.5)});
+const IDLE=4;
+const gx=S(),gy=S(),bx=S(),by=S(),lx=S(),ly=S(),amt=S(),wp=S();
+let pbx=0,pby=0,travel=0;const vel=new THREE.Vector2();
 
-  <footer id="taskbar">
-    <button id="start-btn" type="button" aria-haspopup="menu" aria-expanded="false">
-      <img src="assets/sigil-mark.svg" alt="" width="16" height="16">
-      <span>QK</span>
-    </button>
+/* ---------- load the head ---------- */
+let faceReady=false,faceT0=-1;
+function toFloat(a){
+  if(!a.isInterleavedBufferAttribute&&a.array instanceof Float32Array)return a;
+  const n=a.count,s=a.itemSize,o=new Float32Array(n*s);
+  for(let i=0;i<n;i++){o[i*s]=a.getX(i);if(s>1)o[i*s+1]=a.getY(i);if(s>2)o[i*s+2]=a.getZ(i);if(s>3)o[i*s+3]=a.getW(i)}
+  return new THREE.BufferAttribute(o,s);
+}
+function onFace(gltf){
+  let src=null;gltf.scene.traverse(o=>{if(o.isMesh&&!src)src=o});
+  if(!src){loadEl.textContent='The face model is empty.';loadEl.classList.add('on');return}
+  gltf.scene.updateMatrixWorld(true);
+  const g=src.geometry;
+  for(const k of ['position','normal'])if(g.attributes[k])g.setAttribute(k,toFloat(g.attributes[k]));
+  g.applyMatrix4(src.matrixWorld);
+  if(!g.attributes.normal)g.computeVertexNormals();
+  g.computeBoundingBox();
+  const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),s=2/(b.max.y-b.min.y);
+  g.translate(-c.x,-c.y,-c.z);g.scale(s,s,s);g.computeBoundingSphere();
+  let map=src.material&&src.material.map;
+  if(!map){map=new THREE.DataTexture(new Uint8Array([200,200,200,255]),1,1);map.needsUpdate=true}
+  map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  map.updateMatrix();faceU.map.value=map;faceU.uvT.value.copy(map.matrix);
+  const face=new THREE.Mesh(g,faceMat);face.frustumCulled=false;
+  inner.add(face);
+  faceReady=true;loadEl.classList.remove('on');
+}
+function failFace(err){console.error(err);loadEl.textContent='Could not load the face model';loadEl.classList.add('on')}
+// face.json is a standard glTF file with its buffer embedded; rebuild a GLB in memory (no data: fetches)
+async function loadFace(){
+  const res=await fetch('face.json');if(!res.ok)throw new Error('face.json '+res.status);
+  const total=+res.headers.get('content-length')||0,rd=res.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+    loadEl.textContent=total?`Loading ${Math.min(99,Math.round(got/total*100))}%`:`Loading ${(got/1048576).toFixed(1)} MB`}
+  const raw=new Uint8Array(got);let o=0;for(const p of parts){raw.set(p,o);o+=p.length}
+  const j=JSON.parse(new TextDecoder().decode(raw));
+  const u=j.buffers[0].uri,s=atob(u.slice(u.indexOf(',')+1)),bin=new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++)bin[i]=s.charCodeAt(i);
+  delete j.buffers[0].uri;j.buffers[0].byteLength=bin.length;
+  const js=new TextEncoder().encode(JSON.stringify(j));
+  const jl=(js.length+3)&~3,bl=(bin.length+3)&~3,glb=new Uint8Array(28+jl+bl),dv=new DataView(glb.buffer);
+  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,glb.length,true);
+  dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);glb.set(js,20);glb.fill(0x20,20+js.length,20+jl);
+  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);glb.set(bin,28+jl);
+  return new Promise((ok,no)=>new GLTFLoader().parse(glb.buffer,'./',ok,no));
+}
+loadFace().then(onFace).catch(failFace);
 
-    <div id="task-strip"></div>
+/* ---------- adaptive quality ---------- */
+let fAcc=0,fN=0,goodRuns=0,lastAdj=0;
+function adapt(dt,ts){
+  fAcc+=dt;fN++;
+  if(fN<90||ts-lastAdj<2.5)return;
+  const avg=fAcc/fN;fAcc=0;fN=0;
+  if(avg>1/40&&pr>.75){pr=Math.max(.75,pr-.25);applySize();lastAdj=ts;goodRuns=0}
+  else if(avg<1/57&&pr<MAXPR){if(++goodRuns>=3){pr=Math.min(MAXPR,pr+.25);applySize();lastAdj=ts;goodRuns=0}}
+  else goodRuns=0;
+}
 
-    <div class="tb-right">
-      <span class="tb-cell tb-secrets">SECRETS&nbsp;<b id="secret-count">0/7</b></span>
-      <span class="tb-cell tb-hits">HITS&nbsp;<span id="hits"></span></span>
-      <button id="chaos-toggle" class="tb-btn" type="button" aria-pressed="false">
-        <span>REDUCE CHAOS</span></button>
-      <button id="mute-toggle" class="tb-btn" type="button" aria-pressed="false">
-        <span>SOUND ON</span></button>
-      <span class="tb-cell tb-clock" id="clock" aria-label="Clock"><b>00</b><i>:</i><b>00</b></span>
-      <b id="night-flag" class="tb-cell tb-night" hidden>666</b>
-      <button id="skull-key" type="button" aria-label="Unmarked key">
-        <img src="assets/icons/skull.png" alt="" width="16" height="16"></button>
-    </div>
-  </footer>
+/* ---------- loop ---------- */
+canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
+canvas.addEventListener('webglcontextrestored',()=>location.reload());
+const t0=performance.now();let last=t0;
+const headW=new THREE.Vector3();
+function frame(ms){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(ms-last)/1000);last=ms;
+  const ts=(ms-t0)/1000;now=ts;
+  uTime.value=ts*(RM?.5:1);
+  themeStep(ts);
 
-</div>
+  // still ↔ tunnel
+  const w=damp(wp,warpAt(ts),.6,dt);
+  uWarp.value=clamp(w,0,1);
+  travel+=dt*(.07+uWarp.value*1.5)*(RM?.4:1);
+  bgU.uTravel.value=travel;
+  lens.uniforms.uWarp.value=uWarp.value;
 
-<div id="toasts" aria-live="polite"></div>
+  // intro
+  let build=0,bk=0;
+  if(faceReady){if(faceT0<0)faceT0=Math.max(T.face,ts+.3);bk=clamp((ts-faceT0)/T.faceDur,0,1);build=easeOut(bk)}
+  compU.uStar.value=sstep(T.star0,T.star1,ts)*(1-.82*sstep(T.exp0+.6,T.exp1,ts))*(1-sstep(0,.45,bk));
+  compU.uSz.value=.15+.85*sstep(T.star0,T.exp0+.4,ts);
+  const asp=camera.aspect,maxR=Math.hypot(asp*.5,.5)+.42;
+  const ek=clamp((ts-T.exp0)/(T.exp1-T.exp0),0,1);
+  compU.uR.value=ease3(ek)*maxR;
+  compU.uRing.value=sstep(0,.08,ek)*(1-sstep(.75,1,ek));
+  compU.uHalo.value=sstep(T.halo0,T.halo1,ts);
+  lens.uniforms.uAmt.value=sstep(T.exp0,T.exp1,ts);
+  lens.uniforms.uTime.value=ts;
+  if(ts>T.ui&&!dotsEl.classList.contains('on'))dotsEl.classList.add('on');
+  if(!faceReady&&ts>T.face&&!loadEl.classList.contains('on'))loadEl.classList.add('on');
 
-<noscript>
-  <div class="noscript">
-    <p>This page is a small operating system. It needs JavaScript to open its windows.</p>
-  </div>
-</noscript>
+  // gaze target: pointer, or slow idle drift
+  const idle=ts-ptr.last>IDLE;
+  const tx=idle?.28*Math.sin(ts*.21)+.08*Math.sin(ts*.53):ptr.x;
+  const ty=idle?.12*Math.sin(ts*.29+1.)+.04:ptr.y;
+  damp(gx,tx,.38,dt);damp(gy,ty,.38,dt);
+  damp(bx,tx*.5*asp,.22,dt);damp(by,ty*.5,.22,dt);
+  damp(lx,tx,.6,dt);damp(ly,ty,.6,dt);
+  damp(amt,ts-ptr.last<1.2?1:.25,.5,dt);
+  if(dt>0)vel.set((bx.v-pbx)/dt,(by.v-pby)/dt);pbx=bx.v;pby=by.v;
+  bgU.uPtr.value.set(bx.v,by.v);bgU.uVel.value.lerp(vel,1-Math.exp(-dt*6));bgU.uAmt.value=amt.v;
+  bgU.uPar.value.set(-gx.v*.035,-gy.v*.025);
 
-<script type="module" src="js/main.js"></script>
+  // the figure grows out of the light
+  root.visible=bk>0;
+  compU.uHeadA.value=HEAD_OPACITY*sstep(0,.12,bk);
+  partU.uAmt.value=sstep(.3,1,bk);
+  if(faceReady){
+    faceU.uBuild.value=ease3(bk);
+    const sc=(.06+.94*build)*(1+.04*uWarp.value);
+    root.scale.setScalar(sc);
+    root.position.y=FIG_YC*(1-sc)*.85+Math.sin(ts*.6)*.012*build;
+    pivot.rotation.set(-gy.v*.36,gx.v*.62,-gx.v*.045);
+    faceU.uLight.value.set(lx.v*2.6,ly.v*1.8+1.1,3.2);
+    root.localToWorld(headW.set(0,.2,0)).project(camera);
+    uHeadPos.value.set(headW.x*.5*asp,headW.y*.5);
+  }
+
+  renderer.setRenderTarget(bgRT);renderer.render(bgScene,flatCam);
+  renderer.setRenderTarget(headRT);renderer.setClearColor(0x000000,0);renderer.clear();
+  if(root.visible)renderer.render(headScene,camera);
+  renderer.setClearColor(0x000000,1);renderer.setRenderTarget(null);
+  composer.render(dt);
+  adapt(dt,ts);
+}
+requestAnimationFrame(frame);
+}
+</script>
 </body>
 </html>
