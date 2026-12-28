@@ -4,114 +4,139 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Max Aura</title>
-<meta name="claude:search" content="A full-screen ambient web experience: a black screen ignites into a single point of light that blooms into a soft, hazy 3D color field with energy streaming outward from the center, which periodically accelerates into a warp-speed tunnel and settles again. A translucent, ghostly head grows out of the light and sketches itself in glowing contour lines, tinted by red, blue, acid green, orange and violet themes, and turns to follow the cursor or a finger drag. Also known as a WebGL mesh gradient, hyperspace tunnel or interactive aura hero.">
+<meta name="claude:search" content="A full-screen 3D particle sculpture: a human head built from about a hundred thousand tiny dots, looking up and to the right at a low star above a night mountain range and a sea of clouds. Moving the mouse or a finger through it scatters the dots into space in the direction of the stroke, then they drift back and rebuild the head. Arrow keys or WASD turn the head, which returns to its pose after a few seconds. Five near-monochrome colour grades. Also known as an interactive point cloud, GPGPU particle head or WebGL hero.">
 <meta name="theme-color" content="#000000">
 <style>
-/* VOICE: silent, reverent, no words on screen.
-   IDEA: an apparition seen through a lens; the page behaves like a lamp warming up, then a ship jumping to warp.
-   PICTURE: a translucent head at ~half screen height, aura and dust around it, energy streaming from behind.
-   COLOUR and TYPE: pure black ground; five themes of dominant/support/accent; system UI only for tiny status.
-   LAYOUT: one full-bleed canvas, theme dots bottom centre. */
 :root{color-scheme:dark;--bg:#000;--ink:#f4f1ec}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
 body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#load{position:fixed;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:rgba(255,255,255,.5);opacity:0;transition:opacity .8s;pointer-events:none}
+#load.on{opacity:1}
+#dots{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;opacity:0;transition:opacity 2s ease;pointer-events:none}
+#dots.on{opacity:1}
+#dots.on button{pointer-events:auto}
+#dots button{width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+#dots button::after{content:"";width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.28);transition:transform .5s,background .5s}
+#dots button[aria-pressed=true]::after{background:rgba(255,255,255,.9);transform:scale(1.5)}
+#dots button:focus-visible{outline:1px solid rgba(255,255,255,.6);outline-offset:-10px;border-radius:50%}
+#fail{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;font-size:15px;color:rgba(255,255,255,.8);background:#05070b}
+#fail.on{display:grid}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-
-<style>
-#load{position:fixed;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:rgba(255,255,255,.5);opacity:0;transition:opacity .8s;pointer-events:none}
-#load.on{opacity:1}
-#dots{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;opacity:0;transition:opacity 2s ease;pointer-events:none}
-#dots.on{opacity:1;pointer-events:auto}
-#dots button{width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
-#dots button::after{content:"";width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3);transition:transform .5s,background .5s}
-#dots button[aria-pressed=true]::after{background:rgba(255,255,255,.9);transform:scale(1.6)}
-#dots button:focus-visible{outline:1px solid rgba(255,255,255,.6);outline-offset:-10px;border-radius:50%}
-#fail{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;font-size:15px;color:rgba(255,255,255,.8);background:radial-gradient(60% 50% at 50% 50%,#8f0a1a 0%,#1a0004 55%,#000 100%)}
-#fail.on{display:grid}
-</style>
-<canvas id="c" aria-label="Translucent glowing head that follows your pointer over a shifting field of light"></canvas>
+<canvas id="c" aria-label="A head made of tiny points of light, looking up toward a star over a mountain range. Drag through it to scatter the points; use the arrow keys or WASD to turn it."></canvas>
 <div id="load" aria-live="polite"></div>
 <nav id="dots" aria-label="Color themes"></nav>
 <div id="fail"><p>This needs WebGL 2. Try a current Chrome, Safari or Firefox.</p></div>
 
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 {
-/* ---------- themes: deep, support, bright, highlight, accent ---------- */
+/* ---------- colour grades: ground, shadow, body, light, accent. each stays inside one hue ---------- */
 const THEMES=[
-  {name:'Ember',       c:['#140004','#8f0a1a','#ff3b2f','#ffb15c','#ff2a7a']},
-  {name:'Abyss',       c:['#00061a','#0b2fa8','#1f86ff','#8ff4ff','#9b5cff']},
-  {name:'Acid',        c:['#010f0a','#006048','#16d98c','#e2ff4a','#ff4fd8']},
-  {name:'Solar',       c:['#140600','#a33a00','#ff7a00','#ffd977','#ff2f55']},
-  {name:'Ultraviolet', c:['#0a0016','#4a10a8','#b23cff','#ff94e6','#2fe6ff']},
+  {name:'Platinum',    c:['#03060c','#16263f','#86a5cf','#fff1e2','#d0a880']},
+  {name:'Ember',       c:['#090203','#3c0d0c','#e04a30','#ffd2a6','#ff4a48']},
+  {name:'Abyss',       c:['#01040c','#0b2550','#3f8fe6','#d6f2ff','#5b7bff']},
+  {name:'Acid',        c:['#020705','#0c3a2c','#45c790','#efffc4','#a6f04c']},
+  {name:'Ultraviolet', c:['#06030d','#2a1558','#9361f0','#f4e0ff','#e07ad8']},
 ];
+
+/* ---------- the look: everything worth tuning lives here ---------- */
+const LOOK={
+  // the head
+  yaw:.62,pitch:-.27,roll:-.05,   // the resting pose: up and to the right (radians)
+  fill:.74,         // how much of the frame height it takes
+  gap:2.85,         // distance between neighbouring dots, in css pixels. bigger = fewer dots, more air
+  dotMin:.17,dotMax:.37,          // dot radius in shadow and in light, as a share of that distance
+  light:3.2,key:1.7,fill2:.24,rim:1.5,sheen:.5,
+  through:.045,     // how much the far side shows through the gaps
+  // how the dots move
+  brush:.44,        // reach of the pointer, in head units (the head is 2 tall)
+  power:8.4,        // how hard a stroke throws them
+  toCam:.55,        // how much of that throw comes out toward you
+  swirl:.6,         // roll-up along the edges of the stroke
+  loose:2.9,        // seconds they stay out, roughly
+  turb:1.5,         // turbulence while they are loose
+  shed:.03,         // dots that drift off the back of the head on their own
+  lag:.22,          // how much they trail behind when the head turns
+  // keys
+  turnRate:1.7,backAfter:6,
+  // the air
+  cloud:1,aura:.8,haze:.16,sunK:5.5,galaxy:2.6,stars:1,sun:1,
+  // the lens
+  aperture:1,bloom:.085,halation:.05,rays:.34,streak:.16,grain:.024,expo:1.1,filmic:.75,sat:1.22,contrast:1.24,
+};
+
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE=matchMedia('(pointer: coarse)').matches;
-const SPD=RM?.55:1;
-const T={star0:.5*SPD,star1:1.7*SPD,exp0:2.1*SPD,exp1:4.9*SPD,halo0:4.2*SPD,halo1:9*SPD,face:5.2*SPD,faceDur:6.5*SPD,ui:11*SPD,firstHold:14};
-const HOLD=9,TRANS=4.5;
-const HEAD_SIZE=.6;          // 1 = previous size; .6 = 40% smaller
-const HEAD_OPACITY=.82;      // master fade of the head into the background
-const WARP_FIRST=22,WARP_CYCLE=30;
+const T={sun0:.4,sun1:2.6,air0:.9,air1:5.5,dots:2.2,ui:9,firstHold:34};
+const HOLD=30,TRANS=6;
+const WARP_FIRST=46,WARP_CYCLE=58;
+const MARGIN=1.2;
+const Q=COARSE?{sim:96,dye:256,iters:10,stars:1500,dust:70,scenePx:2.0e6,vol:250,steps:30,noise:48,maxDots:98304}
+              :{sim:128,dye:384,iters:14,stars:2600,dust:130,scenePx:3.4e6,vol:400,steps:44,noise:64,maxDots:196608};
 
 const $=s=>document.querySelector(s);
 const canvas=$('#c'),loadEl=$('#load'),dotsEl=$('#dots');
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 const ease3=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-const easeOut=t=>1-Math.pow(1-t,3);
+// critically damped spring, independent of frame rate
 function damp(s,target,st,dt){const o=2/st,x=o*dt,e=1/(1+x+.48*x*x+.235*x*x*x);const ch=s.v-target,t=(s.vel+o*ch)*dt;s.vel=(s.vel-o*t)*e;s.v=target+(ch+t)*e;return s.v}
-const S=()=>({v:0,vel:0});
-// still → accelerate → warp → decelerate → still
+const S=(v=0)=>({v,vel:0});
+let warpForce=null;
 function warpAt(ts){
+  if(warpForce!==null)return warpForce;
   if(RM||ts<WARP_FIRST)return 0;
   const t=(ts-WARP_FIRST)%WARP_CYCLE;
   if(t<4.5)return ease3(t/4.5);
-  if(t<10)return 1;
-  if(t<17)return 1-ease3((t-10)/7);
+  if(t<8.5)return 1;
+  if(t<15.5)return 1-ease3((t-8.5)/7);
   return 0;
 }
 
 /* ---------- renderer ---------- */
 let renderer;
 try{
-  renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
-  if(!renderer.capabilities.isWebGL2) throw new Error('webgl2');
+  renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance'});
+  if(!renderer.extensions.has('EXT_color_buffer_float')&&!renderer.extensions.has('EXT_color_buffer_half_float'))throw new Error('no float render targets');
 }catch(err){$('#fail').classList.add('on');throw err}
-renderer.setClearColor(0x000000,1);
-renderer.toneMapping=THREE.NeutralToneMapping;
-renderer.toneMappingExposure=1;
+renderer.autoClear=false;
+const FLOAT_OK=renderer.extensions.has('EXT_color_buffer_float');
+const MAXPR=Math.min(devicePixelRatio||1,COARSE?2:2);
+let pr=Math.min(MAXPR,COARSE?1.75:2);
 
-const MAXPR=Math.min(devicePixelRatio||1,COARSE?1.75:2);
-let pr=Math.min(MAXPR,COARSE?1.5:2);
-const BG_SCALE=.5,HEAD_SCALE=.7;
-
-/* ---------- shared uniforms ---------- */
+/* ---------- shared uniforms + shader pieces ---------- */
 const TH=THEMES.map(t=>t.c.map(h=>new THREE.Color(h)));
 const cur=TH[0].map(c=>c.clone()),from=TH[0].map(c=>c.clone());
-const TU={c0:{value:cur[0]},c1:{value:cur[1]},c2:{value:cur[2]},c3:{value:cur[3]},c4:{value:cur[4]}};
-const uTime={value:0},uWarp={value:0},uHeadPos={value:new THREE.Vector2(0,.03)};
-
+const U={
+  c0:{value:cur[0]},c1:{value:cur[1]},c2:{value:cur[2]},c3:{value:cur[3]},c4:{value:cur[4]},
+  uTime:{value:0},uWarp:{value:0},uAsp:{value:1},uMargin:{value:MARGIN},uDt:{value:0},
+  uLens:{value:new THREE.Vector4(1,1,0,0)},      // screen = xy/depth * lens.xy + lens.zw
+  uCam:{value:new THREE.Vector3()},              // small hand-held drift
+  uHC:{value:new THREE.Vector3(0,0,-5)},         // centre of the head
+  uSunDir:{value:new THREE.Vector3(0,0,-1)},uSunP:{value:new THREE.Vector2(.6,.6)},
+  uKeyDir:{value:new THREE.Vector3(.72,.42,.55).normalize()},
+  uSun:{value:0},uAir:{value:0},uHeadIn:{value:0},uWind:{value:new THREE.Vector3()},
+  uScale:{value:new THREE.Vector2(1,1)},uHead:{value:new THREE.Vector2()},
+  tNoise:{value:null},tRidge:{value:null},tSplat:{value:null},tDye:{value:null},tVelF:{value:null},
+};
+const FS='precision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;';
+const THEME='uniform vec3 c0;uniform vec3 c1;uniform vec3 c2;uniform vec3 c3;uniform vec3 c4;';
+const LENS=`uniform vec4 uLens;uniform vec3 uCam;
+vec2 scr(vec3 p){p-=uCam;return p.xy/-p.z*uLens.xy+uLens.zw;}
+vec4 clipP(vec3 p){vec3 q=p-uCam;float w=max(-q.z,1e-3);return vec4(q.xy*uLens.xy+uLens.zw*w,((w-.5)/15.*2.-1.)*w,w);}`;
 const NOISE2=`
 vec3 m289(vec3 x){return x-floor(x*(1./289.))*289.;}
 vec2 m289(vec2 x){return x-floor(x*(1./289.))*289.;}
-vec4 m289(vec4 x){return x-floor(x*(1./289.))*289.;}
 vec3 prm(vec3 x){return m289(((x*34.)+1.)*x);}
-vec4 prm(vec4 x){return m289(((x*34.)+1.)*x);}
 float snoise(vec2 v){
   const vec4 C=vec4(.211324865405187,.366025403784439,-.577350269189626,.024390243902439);
   vec2 i=floor(v+dot(v,C.yy));vec2 x0=v-i+dot(i,C.xx);
@@ -124,418 +149,822 @@ float snoise(vec2 v){
   vec3 g;g.x=a0.x*x0.x+h.x*x0.y;g.yz=a0.yz*x12.xz+h.yz*x12.yw;
   return 130.*dot(m,g);
 }`;
-const NOISE3S=`
-float snoise3(vec3 v){
-  const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);
-  vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);
-  vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);
-  vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;
-  i=m289(i);
-  vec4 p=prm(prm(prm(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
-  vec3 ns=.142857142857*D.wyz-D.xzx;
-  vec4 j=p-49.*floor(p*ns.z*ns.z);
-  vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);
-  vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);
-  vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);
-  vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));
-  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
-  vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);
-  vec4 nm=1.79284291400159-.85373472095314*vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3));
-  p0*=nm.x;p1*=nm.y;p2*=nm.z;p3*=nm.w;
-  vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;
-  return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
-}`;
-const NOISE3V=`
-float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
-const THEME_GLSL='uniform vec3 c0;uniform vec3 c1;uniform vec3 c2;uniform vec3 c3;uniform vec3 c4;';
-const QUAD_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const HASH=`
+vec3 h32(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yxz+33.33);return fract((p3.xxy+p3.yzz)*p3.zyx);}
+float h12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}`;
+// the mountains: ray-traced once offline into four planes (sunlight, ambient, depth, coverage)
+const RIDGE=`uniform sampler2D tRidge;
+vec2 ridgeUV(vec2 tn){return vec2(tn.x/1.4+.5,clamp((.2067-tn.y)/.2917,.003,.997));}
+float ridgeAt(vec2 uv,float k){return texture(tRidge,vec2(uv.x,(uv.y+k)*.25)).r;}`;
 
-/* ---------- pass 1 (half res): hazy colour field + energy streaming out of the centre ---------- */
-const bgRT=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,depthBuffer:false});
-const bgU={...TU,uTime,uWarp,uHead:uHeadPos,uTravel:{value:0},uRes:{value:new THREE.Vector2(1,1)},uPtr:{value:new THREE.Vector2()},uVel:{value:new THREE.Vector2()},uAmt:{value:.2},uPar:{value:new THREE.Vector2()}};
-const bgMat=new THREE.ShaderMaterial({uniforms:bgU,vertexShader:QUAD_VS,depthTest:false,depthWrite:false,fragmentShader:`
-precision highp float;varying vec2 vUv;
-uniform float uTime;uniform float uWarp;uniform float uTravel;uniform vec2 uRes;uniform vec2 uPtr;uniform vec2 uVel;uniform float uAmt;uniform vec2 uPar;uniform vec2 uHead;
-${THEME_GLSL}${NOISE2}${NOISE3S}
-float fbm(vec2 p){float s=0.,a=.55;for(int i=0;i<2;i++){s+=a*snoise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.42;}return s;}
+/* ---------- full-screen passes ---------- */
+const tri=new THREE.BufferGeometry();
+tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
+const fsScene=new THREE.Scene(),cam0=new THREE.Camera(),fsMesh=new THREE.Mesh(tri,null);
+fsMesh.frustumCulled=false;fsScene.add(fsMesh);
+function pass(mat,target,layer){fsMesh.material=mat;renderer.setRenderTarget(target,layer);renderer.render(fsScene,cam0)}
+function quad(fs,uniforms,o={}){return new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms,
+  vertexShader:'out vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:FS+'in vec2 vUv;'+(o.outs||'layout(location=0) out vec4 o;')+fs,depthTest:false,depthWrite:false,blending:THREE.NoBlending,toneMapped:false,...(o.mat||{})})}
+function target(w,h,o={}){
+  const f=o.nearest?THREE.NearestFilter:THREE.LinearFilter;
+  return new THREE.WebGLRenderTarget(Math.max(2,w|0),Math.max(2,h|0),{count:o.count||1,type:o.type||THREE.HalfFloatType,format:THREE.RGBAFormat,magFilter:f,
+    minFilter:o.mips?THREE.LinearMipmapLinearFilter:f,generateMipmaps:!!o.mips,depthBuffer:!!o.depth,stencilBuffer:false,wrapS:THREE.ClampToEdgeWrapping,wrapT:THREE.ClampToEdgeWrapping});
+}
+function wipe(t,a=0){renderer.setRenderTarget(t);renderer.setClearColor(0x000000,a);renderer.clear(true,true,false);renderer.setClearColor(0x000000,1)}
+function pair(w,h,o){const p={read:target(w,h,o),write:target(w,h,o),swap(){const t=p.read;p.read=p.write;p.write=t},dispose(){p.read.dispose();p.write.dispose()}};wipe(p.read);wipe(p.write);return p}
+// premultiplied "over": add the light, dim what is behind by the transmittance in alpha
+const OVER={blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.SrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,transparent:true};
+const ADD={transparent:true,depthWrite:false,depthTest:false,toneMapped:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor};
+
+/* ---------- a tiling 3D noise block for the clouds: billows, two cell octaves, soft fbm ---------- */
+{
+  const n=Q.noise,rt=new THREE.WebGL3DRenderTarget(n,n,n,{type:THREE.UnsignedByteType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,depthBuffer:false});
+  rt.texture.wrapR=THREE.RepeatWrapping;
+  const u={uZ:{value:0}};
+  const m=quad(`uniform float uZ;
+vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float wor(vec3 x,float f){x*=f;vec3 i=floor(x),r=fract(x);float d=9.;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)for(int c=-1;c<=1;c++){vec3 g=vec3(c,b,a);vec3 o=h3(mod(i+g,f)+f*3.1)+g-r;d=min(d,dot(o,o));}return 1.-min(sqrt(d),1.);}
+float per(vec3 x,float f){x*=f;vec3 i=floor(x),r=fract(x),u=r*r*r*(r*(r*6.-15.)+10.);float v[8];
+  for(int k=0;k<8;k++){vec3 g=vec3(k&1,(k>>1)&1,(k>>2)&1);vec3 q=normalize(h3(mod(i+g,f)+f*7.7)*2.-1.);v[k]=dot(q,r-g);}
+  return mix(mix(mix(v[0],v[1],u.x),mix(v[2],v[3],u.x),u.y),mix(mix(v[4],v[5],u.x),mix(v[6],v[7],u.x),u.y),u.z);}
+void main(){vec3 p=vec3(vUv,uZ);
+  float pf=per(p,4.)*.55+per(p,8.)*.28+per(p,16.)*.14+per(p,32.)*.07;
+  float w1=wor(p,4.),w2=wor(p,8.),w3=wor(p,16.);
+  float wf=w1*.625+w2*.25+w3*.125;
+  float pw=clamp(mix(1.,pf*1.3+.5,.75),0.,1.);
+  float bil=clamp((pf*1.25+.5-(1.-wf)*.55)/(1.-(1.-wf)*.55),0.,1.);
+  o=vec4(bil,wf,w2*.55+w3*.45,clamp(pf*1.35+.5,0.,1.));}`,u);
+  for(let i=0;i<n;i++){u.uZ.value=(i+.5)/n;pass(m,rt,i)}
+  m.dispose();U.tNoise.value=rt.texture;
+}
+
+/* ---------- the head: a cloud of points held together by springs ---------- */
+const SW=512;
+let NMAX=0,ND=0,SPK=2.53,SHN=0,home=null,dotGeo=null,pstate=null,coarse=null;
+const R0=new THREE.Matrix3(),R1=new THREE.Matrix3();
+const simU={...U,tH:{value:null},tD:{value:null},tV:{value:null},uM:{value:R1},uM0:{value:R0},uA:{value:new THREE.Vector3()},uB:{value:new THREE.Vector3()},uBV:{value:new THREE.Vector3()},
+  uBr:{value:new THREE.Vector4()},uP1:{value:new THREE.Vector4()},uP2:{value:new THREE.Vector4()},uInit:{value:0}};
+const simMat=quad(`
+uniform sampler2D tH;uniform sampler2D tD;uniform sampler2D tV;uniform mat3 uM;uniform mat3 uM0;uniform vec3 uHC;uniform vec3 uSunDir;uniform float uDt;uniform float uTime;uniform float uWarp;uniform float uInit;
+uniform vec3 uA;uniform vec3 uB;uniform vec3 uBV;uniform vec4 uBr;uniform vec4 uP1;uniform vec4 uP2;
+${HASH}
+// sums of ABC flows: smooth, swirling, and divergence-free like curl noise, so loose dots stream instead of clumping
+vec3 abc(vec3 p){return vec3(sin(p.z)+cos(p.y),sin(p.x)+cos(p.z),sin(p.y)+cos(p.x));}
+vec3 flow(vec3 p,float t){return abc(p*1.7+vec3(t*.31,-t*.23,t*.19))*.5+abc(p.zxy*3.9+vec3(-t*.4,t*.33,1.7))*.32+abc(p.yzx*8.3+vec3(t*.6,2.1,-t*.5))*.18;}
 void main(){
-  float asp=uRes.x/uRes.y;
-  vec2 p0=(vUv-.5)*vec2(asp,1.);
-  // soft fluid that the pointer stirs
-  vec2 d=p0-uPtr;float r2=dot(d,d);
-  float sw=exp(-r2*5.)*uAmt*(.8+min(length(uVel),2.)*1.7);
-  float cs=cos(sw),sn=sin(sw);
-  vec2 p=uPtr+mat2(cs,-sn,sn,cs)*d-uVel*exp(-r2*3.5)*.3+uPar;
-  float t=uTime*.05+uTravel*.05;
-  vec2 q=vec2(fbm(p*.62+vec2(0.,t)),fbm(p*.62+vec2(5.2,1.3)-t*.8));
-  vec2 r=vec2(fbm(p*.72+1.1*q+vec2(1.7,9.2)+t*1.1),fbm(p*.72+1.1*q+vec2(8.3,2.8)-t*.9));
-  float h=fbm(p*.58+1.25*r)*.5+.5;
-  vec3 n=normalize(vec3((r-q)*.55,1.));
-  vec3 L=normalize(vec3(uPtr-p0+vec2(0.,.25),.9));
-  float dif=clamp(dot(n,L),0.,1.);
-  vec3 fl=mix(c0,c1,smoothstep(.02,.8,h));
-  fl=mix(fl,c2,smoothstep(.5,1.,h+.15*q.x)*.6);
-  fl=mix(fl,c4,smoothstep(-.2,.6,q.y)*.26);
-  fl=mix(fl,c3,smoothstep(.85,1.05,h)*.18);
-  fl*=.74+.32*dif;
-  // energy: log-polar flow out of the head, stretched into streaks at warp
-  vec2 e=p0-uHead;float er=max(length(e),.002);vec2 dir=e/er;
-  float depth=-log(er);
-  vec3 tp=vec3(dir*mix(1.6,3.4,uWarp),depth*mix(1.1,.22,uWarp)+uTravel);
-  float en=snoise3(tp)*.62+snoise3(tp*2.1+vec3(3.1,1.7,4.2))*.3;
-  en=en*.5+.5;
-  float str=pow(clamp(en,0.,1.),mix(2.6,3.6,uWarp));
-  float core=exp(-er*er*mix(3.5,1.8,uWarp));
-  float near=mix(.22,1.,smoothstep(.06,.3,er));
-  vec3 ec=mix(c1,c2,en);ec=mix(ec,c3,pow(en,5.)*.9);
-  ec=mix(ec,c4,smoothstep(.2,.8,snoise(dir*1.7+vec2(uTravel*.04,0.))*.5+.5)*.3);
-  vec3 energy=ec*str*(.25+1.4*core)*near;
-  vec3 col=fl*mix(1.,.28,uWarp)+energy*mix(.45,1.25,uWarp);
-  col+=mix(c2,c3,.4)*core*.1*(1.+.6*uWarp);
-  col+=c1*.035;
-  col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.84);
-  float v=length(p0*vec2(.8,1.));
-  col*=mix(1.,.2,smoothstep(.3,1.1,v));
-  gl_FragColor=vec4(col,1.);
-}`});
-const bgScene=new THREE.Scene(),flatCam=new THREE.Camera();
-const bgQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),bgMat);bgQuad.frustumCulled=false;bgScene.add(bgQuad);
-
-/* ---------- pass 2: the head, on its own transparent layer ---------- */
-const headRT=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter});
-const headScene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(30,1,.1,60);
-const root=new THREE.Group(),pivot=new THREE.Group(),inner=new THREE.Group();
-pivot.position.set(0,-.35,-.15);inner.position.set(0,.35,.15);
-root.add(pivot);pivot.add(inner);headScene.add(root);root.visible=false;
-
-const faceU={...TU,uTime,map:{value:null},uvT:{value:new THREE.Matrix3()},uBuild:{value:0},uLight:{value:new THREE.Vector3(0,1,3)}};
-const faceMat=new THREE.ShaderMaterial({uniforms:faceU,blending:THREE.NoBlending,
-vertexShader:`
-uniform mat3 uvT;varying vec2 vUv;varying vec3 vObj;varying vec3 vWN;varying vec3 vWP;
-void main(){vUv=(uvT*vec3(uv,1.)).xy;vObj=position;vec4 wp=modelMatrix*vec4(position,1.);vWP=wp.xyz;vWN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*wp;}`,
-fragmentShader:`
-precision highp float;
-uniform sampler2D map;uniform float uTime;uniform float uBuild;uniform vec3 uLight;
-varying vec2 vUv;varying vec3 vObj;varying vec3 vWN;varying vec3 vWP;
-${THEME_GLSL}${NOISE3V}
-void main(){
-  float yn=vObj.y*.5+.5;
-  float nk=vn(vObj*11.+vec3(0.,-uTime*.55,0.));
-  float neckA=clamp(smoothstep(.05,.36,yn)*1.3-nk*.55,0.,1.);
-  // reveal from the middle of the face outward, with contour lines sketched ahead of it
-  float dd=length(vObj-vec3(0.,.16,.62))+(vn(vObj*4.5)-.5)*.3;
-  float R=uBuild*2.5;
-  float solid=1.-smoothstep(R-.06,R,dd);
-  float zone=(1.-smoothstep(R,R+.42,dd))*step(.001,uBuild);
-  float l1=1.-smoothstep(0.,.16,abs(fract(dd*20.-uTime*1.3)-.5)*2.);
-  float l2=1.-smoothstep(0.,.1,abs(fract(vObj.y*34.)-.5)*2.);
-  float sketch=max(l1,l2*.55)*zone*(1.-solid);
-  float edge=exp(-pow((dd-R)*16.,2.))*step(.001,uBuild);
-  if(max(solid,max(sketch,edge))*neckA<.004)discard;
-  vec3 N=normalize(vWN);if(!gl_FrontFacing)N=-N;
-  vec3 V=normalize(cameraPosition-vWP);
-  vec3 Ld=normalize(uLight-vWP);
-  float ndl=dot(N,Ld);
-  float tex=pow(texture2D(map,vUv).r,.6);
-  float sh=mix(ndl*.37+.38,tex*1.2*(.25+.8*max(ndl,0.)),.66);
-  vec3 col=mix(c0*.45,c1,smoothstep(.06,.5,sh));
-  col=mix(col,c2,smoothstep(.44,.9,sh)*.85);
-  col=mix(col,c3,smoothstep(.85,1.2,sh)*.55);
-  float fres=pow(1.-max(dot(N,V),0.),2.5);
-  col+=mix(c4,c3,.5+.5*N.y)*fres*1.1;
-  col+=mix(c3,vec3(1.),.35)*(sketch*1.6+edge*2.4);
-  float a=(.6+.4*fres)*solid;
-  a=max(a,max(sketch*.85,edge));
-  a*=neckA;
-  gl_FragColor=vec4(col*a,a);
-}`});
-
-/* ---------- main scene: composite + dust ---------- */
-const scene=new THREE.Scene();
-const compU={...TU,uTime,uWarp,uHead:uHeadPos,uBg:{value:bgRT.texture},uHeadTex:{value:headRT.texture},uLod:{value:0},uAsp:{value:1},uR:{value:0},uRing:{value:0},uStar:{value:0},uSz:{value:.2},uHalo:{value:0},uHeadA:{value:0}};
-const comp=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:compU,vertexShader:QUAD_VS,depthTest:false,depthWrite:false,fragmentShader:`
-precision highp float;varying vec2 vUv;
-uniform sampler2D uBg;uniform sampler2D uHeadTex;uniform float uLod;uniform float uTime;uniform float uWarp;uniform float uAsp;uniform float uR;uniform float uRing;uniform float uStar;uniform float uSz;uniform float uHalo;uniform float uHeadA;uniform vec2 uHead;
-${THEME_GLSL}${NOISE2}
-void main(){
-  vec2 p=(vUv-.5)*vec2(uAsp,1.);float r=length(p);float an=atan(p.y,p.x+1e-5);
-  float wob=(.024*sin(an*5.+uTime*1.3)+.014*sin(an*11.-uTime*2.2))*smoothstep(0.,.3,uR);
-  float rr=r+wob;
-  float m=1.-smoothstep(uR-.3,uR,rr);
-  vec2 hp=p-uHead;float hr=length(hp);vec2 dir=hp/max(hr,1e-4);
-  // heat haze around the figure
-  vec2 sp=p*6.5;
-  vec2 hz=vec2(snoise(sp+vec2(0.,-uTime*.55)),snoise(sp+vec2(4.3,-uTime*.5)))*.0032*(.35+exp(-hr*hr*6.))*uHeadA;
-  vec3 col=texture2D(uBg,vUv+hz).rgb*m;
-  float ring=exp(-pow((rr-uR)*11.,2.));
-  col+=ring*uRing*mix(c3,vec3(1.),.45)*2.4;
-  // soft volumetric halo + faint rays
-  float g=exp(-hr*hr*5.)*.32+exp(-hr*hr*20.)*.18;
-  float n1=snoise(dir*2.6+vec2(uTime*.03,-uTime*.025))*.5+.5;
-  float n2=snoise(dir*7.-vec2(uTime*.05,uTime*.03))*.5+.5;
-  float rays=pow(n1*.6+n2*.4,3.)*smoothstep(.06,.4,hr)*exp(-hr*1.8);
-  col+=(g*mix(c2,c3,.4)*.3+rays*mix(c3,c4,.3)*.3)*uHalo*m*(1.+.5*uWarp);
-  // ghost head: softened, fringed, translucent
-  vec2 hu=vUv+hz;
-  float ca=.0018+.0016*uWarp;
-  vec4 h0=textureLod(uHeadTex,hu,uLod+.25);
-  float hR=textureLod(uHeadTex,hu+dir*ca,uLod+.25).r;
-  float hB=textureLod(uHeadTex,hu-dir*ca,uLod+.25).b;
-  vec3 hc=vec3(hR,h0.g,hB);
-  float glow=textureLod(uHeadTex,hu,uLod+3.4).a*.7+textureLod(uHeadTex,hu,uLod+5.2).a*.9;
-  float flick=.94+.06*sin(uTime*1.7)*sin(uTime*.63);
-  float A=uHeadA*flick;
-  col+=mix(c2,c3,.55)*glow*(1.-h0.a*.85)*.5*A*(1.+.6*uWarp);
-  col=col*(1.-h0.a*.6*A)+hc*A;
-  // the point of light
-  float sz=uSz;
-  float core=exp(-r*r/(.00025*sz+1e-6))*7.;
-  float gl=exp(-r*r/(.0035*sz+1e-5))*1.1+.0003*sz/(r*r+.0003*sz)*.7;
-  float streak=exp(-abs(p.y)*320.)*exp(-abs(p.x)*(10./(sz+.05)))*1.6;
-  float fl=.93+.07*sin(uTime*23.)*sin(uTime*7.1);
-  col+=(vec3(1.)*core+mix(c3,vec3(1.),.55)*gl+mix(c4,vec3(1.),.35)*streak)*uStar*fl;
-  gl_FragColor=vec4(col,1.);
-}`}));
-comp.frustumCulled=false;comp.renderOrder=-10;scene.add(comp);
-
-// dust with depth of field
-const NP=COARSE?150:280;
-const sd=new Float32Array(NP*4);
-for(let i=0;i<NP;i++)sd.set([Math.random()*6.283,.5+Math.random()*2.8,Math.random()*4,Math.random()],i*4);
-const pg=new THREE.BufferGeometry();
-pg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NP*3),3));
-pg.setAttribute('seed',new THREE.BufferAttribute(sd,4));
-const partU={...TU,uTime,uWarp,uAmt:{value:0},uScale:{value:500},uFocus:{value:7}};
-const parts=new THREE.Points(pg,new THREE.ShaderMaterial({uniforms:partU,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,
-vertexShader:`
-attribute vec4 seed;uniform float uTime;uniform float uWarp;uniform float uAmt;uniform float uScale;uniform float uFocus;varying float vA;varying float vM;
-void main(){
-  float y=mod(seed.z+uTime*(.03+.05*seed.w),4.)-1.8;
-  float a=seed.x+uTime*(.02+.03*seed.w)*(seed.w>.5?1.:-1.);
-  vec3 pos=vec3(cos(a)*seed.y,y,sin(a)*seed.y*.8);
-  vec4 mv=modelViewMatrix*vec4(pos,1.);
-  gl_Position=projectionMatrix*mv;
-  float coc=abs(-mv.z-uFocus)*.03;
-  float sz=.006+.008*seed.w+coc;
-  gl_PointSize=clamp(sz*uScale/-mv.z,1.,72.);
-  vA=smoothstep(-1.8,-1.,y)*(1.-smoothstep(1.4,2.2,y))*uAmt*(.3+.7*fract(seed.w*7.31))*min(1.,.011/sz)*(1.-.6*uWarp);
-  vM=fract(seed.x*1.7);
-}`,
-fragmentShader:`
-precision highp float;varying float vA;varying float vM;${THEME_GLSL}
-void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.05,d);gl_FragColor=vec4(mix(c3,c4,vM)*a*vA*1.8,1.);}`}));
-parts.frustumCulled=false;scene.add(parts);
-
-/* ---------- post: bloom, tone map, lens + grain ---------- */
-const composer=new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene,camera));
-const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.62,.85,.72);
-composer.addPass(bloom);
-composer.addPass(new OutputPass());
-const lens=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uAmt:{value:0},uWarp:{value:0}},
-vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-fragmentShader:`
-precision highp float;uniform sampler2D tDiffuse;uniform float uTime;uniform float uAmt;uniform float uWarp;varying vec2 vUv;
-float h12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
-void main(){
-  vec2 d=vUv-.5;
-  vec2 off=d*dot(d,d)*.03*(1.+uWarp*2.5);
-  vec3 c=vec3(texture2D(tDiffuse,vUv-off).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv+off).b);
-  if(uWarp>.01){
-    vec3 acc=c;
-    for(int i=1;i<7;i++){acc+=texture2D(tDiffuse,vUv-d*float(i)*.011*uWarp).rgb;}
-    c=mix(c,acc/7.,smoothstep(.04,.5,length(d))*uWarp);
+  ivec2 ij=ivec2(gl_FragCoord.xy);
+  vec4 H=texelFetch(tH,ij,0),D=texelFetch(tD,ij,0);vec3 v=texelFetch(tV,ij,0).xyz;
+  float r=H.w,r2=fract(r*71.37),r3=fract(r*193.17);
+  vec3 h=uM*H.xyz;
+  if(uInit>.5){
+    // before the head exists the dots are a slow disc of dust around where it will be
+    vec3 q3=h32(vec2(ij)*1.31+5.7),q4=h32(vec2(ij.yx)*2.17+41.3);float a=q3.x*6.2831853,rad=.7+3.1*sqrt(q3.y);float th=(q3.z+q4.x+q4.y-1.5)*.42/(.5+rad*.6);
+    vec3 p=vec3(cos(a)*rad,th*2.,sin(a)*rad*.8);p.xy=mat2(.88,.47,-.47,.88)*p.xy;
+    vec3 tv=vec3(-sin(a),0.,cos(a)*.8);tv.xy=mat2(.88,.47,-.47,.88)*tv.xy;
+    oD=vec4(p-h,.50+.34*r3+.30*(H.y*.5+.5));oV=vec4(tv*.7/sqrt(rad),0.);return;
   }
-  float g=h12(gl_FragCoord.xy+floor(fract(uTime*.37)*1000.)*vec2(7.13,3.71));
-  float lum=dot(c,vec3(.333));
-  c+=(g-.5)*.065*uAmt*(.25+.75*smoothstep(0.,.2,lum));
-  gl_FragColor=vec4(c,1.);
-}`});
-composer.addPass(lens);
+  vec3 d=D.xyz;float e=D.w;
+  d-=(h-uM0*H.xyz)*uP1.w*(.4+1.2*r2);                     // inertia: they trail a turning head
+  vec3 x=uHC+h+d;
+  // the pointer: a capsule swept from where it was to where it is, so a fast stroke never skips
+  if(uBr.w>.001){
+    vec3 ba=uB-uA;float s=clamp(dot(x-uA,ba)/max(dot(ba,ba),1e-6),0.,1.);
+    vec3 q=x-(uA+ba*s);float l=length(q);
+    float w=(1.-smoothstep(uBr.x*.35,uBr.x,l))/(1.+2.2*l*l/(uBr.x*uBr.x));   // softened inverse square with a clean edge
+    if(w>0.){
+      float sp=length(uBV);vec3 dir=uBV/max(sp,1e-4);
+      vec3 j=h32(vec2(ij)+3.7)-.5;
+      vec3 out3=normalize(q+j*.09+1e-5);
+      vec3 roll=cross(dir,out3);
+      float m=.55+.9*r2;                                      // each dot has its own weight
+      vec3 kick=out3*.6+dir*.8+vec3(0.,0.,1.)*uP1.y*(.35+1.1*r3)+roll*uP1.z+j*.5;
+      v+=kick*min(sp,5.)*uP1.x*w*m*uBr.w*uDt;
+      v+=out3*w*uBr.z*uBr.w*uDt;                             // resting on it only parts them slightly
+      e=max(e,w*min(1.,sp*.55)*(.7+.3*r)*uBr.w);
+    }
+  }
+  vec3 wind=normalize(vec3(-uSunDir.x,.32,-.25));
+  vec3 n=normalize(h*vec3(1.,.8,1.));
+  // a few let go by themselves, on the side facing away from the light and along the cut of the neck
+  float lee=smoothstep(.1,.9,dot(n,wind))+1.6*smoothstep(-.6,-.95,H.y);
+  if(e<.02&&h12(vec2(ij)+fract(uTime*7.13)*411.)<uP2.y*(1.+5.*uWarp)*lee*uDt){e=.75+.25*r3;v+=wind*.10+n*.16;}
+  float ex=smoothstep(0.,.38,e);
+  v+=flow(x,uTime)*uP2.x*ex*uDt+wind*.22*ex*uDt;
+  // a damped spring pulls each dot home. it goes slack when the dot is knocked loose and tightens as it calms down
+  float wh=mix(5.2,8.6,r3);
+  float k=mix(wh*wh,.16,ex)/(1.+2.6*length(d)),c=mix(1.24*wh,1.5,ex);       // the pull eases off with distance, so far dots drift home instead of snapping
+  v=(v-k*d*uDt)/(1.+c*uDt+k*uDt*uDt);
+  float sp=length(v);v*=min(1.,4.2/max(sp,1e-4));
+  d+=v*uDt;
+  e=max(0.,e-uDt/(uP2.z*(.55+.9*r2)));
+  oD=vec4(d,e);oV=vec4(v,0.);
+}`,simU,{outs:'layout(location=0) out vec4 oD;layout(location=1) out vec4 oV;'});
 
-/* ---------- sizing ---------- */
-const FIG_H=1.8,FIG_W=1.3,FIG_YC=.13;
-function fit(){
-  const a=camera.aspect,th=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  const vh=Math.max(FIG_H/.82,FIG_W/(1.04*a))/HEAD_SIZE;
-  camera.position.set(0,FIG_YC,vh/(2*th));camera.lookAt(0,FIG_YC,0);
-  partU.uFocus.value=camera.position.z;
+const dotU={...U,tD:simU.tD,tV:simU.tV,uM:simU.uM,uRes:{value:new THREE.Vector2()},uSpW:{value:.01},uPxU:{value:300},uSplatPx:{value:300},uSh:{value:null},
+  uL1:{value:new THREE.Vector4()},uL2:{value:new THREE.Vector4()},uL3:{value:new THREE.Vector4()},uKx:{value:new THREE.Vector3()},uKy:{value:new THREE.Vector3()},uFocus:{value:5}};
+const DOT_VS=`
+in vec4 aP;in vec4 aN;in vec4 aM;
+uniform sampler2D tD;uniform sampler2D tV;uniform mat3 uM;uniform vec3 uHC;uniform float uSpW;uniform float uTime;
+${LENS}
+struct Dot{vec3 h;vec3 x;vec3 n;vec4 d;vec3 v;float off;float y;};
+Dot dot3(){ivec2 ij=ivec2(gl_VertexID%${SW},gl_VertexID/${SW});Dot q;
+  vec3 h=aP.xyz*2.-1.;q.h=uM*h;q.y=h.y;q.d=texelFetch(tD,ij,0);q.v=texelFetch(tV,ij,0).xyz;
+  q.x=uHC+q.h+q.d.xyz;q.n=normalize(uM*aN.xyz);q.off=length(q.d.xyz);return q;}`;
+// depth from the camera: which dots are in front. each one stands in for its patch of skin while it sits in place
+const splatRT=target(2,2,{mips:true,depth:true});
+U.tSplat.value=splatRT.texture;
+const splatMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:dotU,toneMapped:false,blending:THREE.NoBlending,depthTest:true,depthWrite:true,
+vertexShader:DOT_VS+`uniform float uSplatPx;out vec3 vN;out float vZ;out float vR;
+void main(){Dot q=dot3();gl_Position=clipP(q.x);float w=gl_Position.w;
+  float nk=smoothstep(-.92,-.60,q.y+.3*(aM.w-.5));
+  float s=uSpW*1.2*mix(1.,.28,smoothstep(.02,.14,q.off))*nk;vR=s;
+  gl_PointSize=max(1.,2.*s*uSplatPx/w);vN=q.n;vZ=w;if(q.off>.12&&aM.z>.35||nk<.05)gl_Position=vec4(2.,2.,2.,1.);}`,
+fragmentShader:FS+`in vec3 vN;in float vZ;in float vR;layout(location=0) out vec4 o;
+void main(){vec2 p=gl_PointCoord*2.-1.;if(dot(p,p)>1.)discard;p.y=-p.y;
+  float nz=max(abs(vN.z),.3);float dz=clamp(dot(vN.xy,p)*vR/nz,-.05,.05);o=vec4(vZ+dz,0.,0.,1.);}`});
+// depth from the key light: real cast shadows, dot on dot
+const shadowRT=target(COARSE?512:768,COARSE?512:768,{nearest:true,depth:true});
+dotU.uSh.value=shadowRT.texture;
+const shadowMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:dotU,toneMapped:false,blending:THREE.NoBlending,depthTest:true,depthWrite:true,
+vertexShader:DOT_VS+`uniform vec3 uKx;uniform vec3 uKy;uniform vec3 uKeyDir;out float vL;
+void main(){Dot q=dot3();vec3 p=q.x-uHC;vL=dot(p,uKeyDir);gl_Position=vec4(dot(p,uKx)/1.35,dot(p,uKy)/1.35,-vL*.25,1.);
+  gl_PointSize=max(1.,uSpW*1.5/1.35*${(COARSE?512:768).toFixed(1)}*mix(1.,.3,smoothstep(.02,.14,q.off)));if(q.off>.3&&aM.z>.3)gl_Position=vec4(2.,2.,2.,1.);}`,
+fragmentShader:FS+`in float vL;layout(location=0) out vec4 o;void main(){vec2 p=gl_PointCoord*2.-1.;if(dot(p,p)>1.)discard;o=vec4(vL+10.,0.,0.,1.);}`});
+// the dots themselves
+const dotMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:dotU,...ADD,
+vertexShader:DOT_VS+`
+uniform sampler2D tSplat;uniform sampler2D uSh;uniform vec2 uRes;uniform float uPxU;uniform float uFocus;uniform float uSun;uniform float uHeadIn;uniform float uWarp;
+uniform vec3 uKeyDir;uniform vec3 uKx;uniform vec3 uKy;uniform vec3 uSunDir;uniform vec4 uL1;uniform vec4 uL2;uniform vec4 uL3;
+${THEME}
+out vec3 vC;out vec4 vS;out vec2 vA;
+float shTap(vec2 u,float l){float d=texture(uSh,u).r-10.;return d<-5.?1.:1.-smoothstep(.022,.075,d-l);}
+void main(){
+  Dot q=dot3();float r1=aM.z,r2=aM.w,alb=aM.x,ao=aM.y;
+  // a faint breath so the surface is never frozen
+  q.x+=q.n*.0022*sin(uTime*(.7+r1)+r2*40.);
+  gl_Position=clipP(q.x);float w=gl_Position.w;gl_Position.z=0.;
+  vec2 uv=gl_Position.xy/w*.5+.5;
+  vec3 Vd=normalize(uCam-q.x);
+  float loose=smoothstep(.015,.16,q.off);
+  float fac=dot(q.n,Vd);
+  // hidden dots: behind the skin in front of them, or facing away
+  float zf=texelFetch(tSplat,ivec2(clamp(uv,0.,.9999)*vec2(textureSize(tSplat,0))),0).r;
+  float vis=zf<.1?1.:1.-smoothstep(.018,.06,w-zf);
+  vis*=mix(smoothstep(-.12,.12,fac),1.,loose);
+  // key light, soft-edged cast shadow
+  vec3 p=q.x-uHC;vec2 su=vec2(dot(p,uKx),dot(p,uKy))/1.35*.5+.5;float l=dot(p,uKeyDir);
+  float sh=(shTap(su,l)*2.+shTap(su+vec2(.009,.004),l)+shTap(su+vec2(-.004,.009),l)+shTap(su+vec2(-.009,-.004),l)+shTap(su+vec2(.004,-.009),l))/6.;
+  float nk=dot(q.n,uKeyDir);
+  float skin=smoothstep(.45,.75,alb);
+  float dif=max(nk,0.);dif=mix(dif,pow(clamp((nk+.28)/1.28,0.,1.),1.5),skin*.7);         // light bleeds a little way through skin
+  float A=mix(.13,1.,pow(alb,1.25))*(.86+.28*r1);
+  float aoS=ao*ao;
+  float key=dif*mix(sh,1.,.05)*uL1.x;
+  float bounce=(.45+.55*max(-q.n.y,0.))*aoS*uL1.y;                                           // cloud light from below
+  float skyF=(.5+.5*q.n.y)*aoS*uL1.y*.55;
+  vec3 Hv=normalize(uKeyDir+Vd);float gl=mix(18.,46.,r2);
+  float spec=pow(max(dot(q.n,Hv),0.),gl)*sh*uL1.w*(.35+.65*alb);
+  float fr=pow(1.-clamp(fac,0.,1.),2.6);
+  float back=smoothstep(-.25,.7,dot(q.n,uSunDir));
+  float rim=fr*(.12+back)*uL1.z*mix(.35,1.,ao);
+  float rim2=fr*smoothstep(-.1,.8,dot(q.n,normalize(vec3(-.78,.34,-.52))))*uL1.z*.55*mix(.35,1.,ao);
+  float lum=A*(key+bounce+skyF)+spec+rim*.8+rim2*.7;
+  vec3 col=A*(mix(c2,c3,.82)*key+mix(c1,c2,.75)*(bounce+skyF))+c3*spec+mix(c2,c3,.7)*rim+mix(c2,c3,.12)*rim2;
+  col*=.22+.78*uSun;
+  // knocked loose: it carries the light with it, then cools on the way home
+  float sp=length(q.v);
+  float hot=loose*(.30+.9*smoothstep(.2,2.4,sp));
+  vec3 fly=mix(mix(c2,c4,r1*.6),c3,clamp(.25+sp*.35,0.,1.))*(.22+hot*1.5)*mix(.35,2.4,r2*r2*r2);
+  col=mix(col,fly+col*.35,loose);lum=mix(lum,.25+.5*r2,loose);
+  float seen=mix(uL2.z,1.,vis);
+  // dots shrink in shadow and swell in light, like a stipple engraving
+  float sz=mix(uL2.x,uL2.y,sqrt(clamp(lum*.72,0.,1.)))*mix(1.,.8,1.-vis);
+  float nkF=smoothstep(-.96,-.60,q.y+.34*(r2-.5));                                     // the neck thins out into the cloud
+  float ppu=uPxU/w;
+  float rad=uSpW*sz*ppu*mix(1.,.72,loose)*mix(.5,1.,nkF);
+  // depth of field: out of focus they open into soft discs of the same total light
+  float coc=abs(1./uFocus-1./w)*uL2.w*uPxU*.052;coc=min(max(coc-.35,0.),uPxU*.0125);
+  float R=sqrt(rad*rad+coc*coc);
+  // motion blur along the path on screen
+  vec2 a=gl_Position.xy/w,b=scr(q.x-q.v*.011);vec2 mv=(a-b)*uRes*.5;float ml=min(length(mv),R*7.);
+  vec2 ax=ml>.4?normalize(mv):vec2(1.,0.);
+  float need=2.*(R*1.7+ml*.5)+1.5;
+  gl_PointSize=min(need,96.);
+  vA=ax;vS=vec4(gl_PointSize*.5,R,ml*.5,smoothstep(.8,3.,coc/max(rad,.3))*(1.-smoothstep(.3,1.5,ml/R)));
+  float e=rad*rad/(R*R)*(R/(R+ml*.32));
+  float aaR=min(1.,rad/.62);                                                                   // below a pixel, fade rather than flicker
+  vC=col*seen*e*aaR*aaR*uHeadIn*mix(.25,1.,nkF)*uL3.x;
+  if(dot(vC,vec3(1.))<.0006)gl_Position=vec4(2.,2.,2.,1.);
+}`,
+fragmentShader:FS+`in vec3 vC;in vec4 vS;in vec2 vA;layout(location=0) out vec4 o;
+void main(){vec2 p=(gl_PointCoord*2.-1.)*vS.x;p.y=-p.y;
+  p=vec2(dot(p,vA),dot(p,vec2(-vA.y,vA.x)));p.x=sign(p.x)*max(abs(p.x)-vS.z,0.);
+  float d=length(p)/vS.y;
+  float g=exp(-d*d*d*1.1)*(1.-smoothstep(1.45,1.7,d));                                       // a tight gaussian bead
+  float disc=(1.-smoothstep(.82,1.12,d))*(.62+.5*smoothstep(.45,.95,d));
+  o=vec4(vC*mix(g,disc,vS.w),1.);}`});
+
+function layer(mat){const s=new THREE.Scene(),m=new THREE.Points(new THREE.BufferGeometry(),mat);m.frustumCulled=false;s.add(m);return {s,m}}
+const splatL=layer(splatMat),shadowL=layer(shadowMat),dotL=layer(dotMat);
+
+function initDots(j){
+  const s=atob(j.data),n0=j.count,bin=new Uint8Array(s.length);for(let i=0;i<s.length;i++)bin[i]=s.charCodeAt(i);
+  const P=new Uint16Array(bin.buffer,0,n0*3),O=new Int8Array(bin.buffer,n0*6,n0*2),M=new Uint8Array(bin.buffer,n0*8,n0*2);
+  NMAX=Math.min(n0,Q.maxDots);SHN=Math.ceil(NMAX/SW);SPK=j.spacing;
+  const aP=new Uint16Array(NMAX*4),aN=new Int8Array(NMAX*4),aM=new Uint8Array(NMAX*4);home=new Float32Array(SW*SHN*4);
+  let r=1234567;const rnd=()=>{r=Math.imul(r^(r>>>15),r|1);r^=r+Math.imul(r^(r>>>7),r|61);return ((r^(r>>>14))>>>0)/4294967296};
+  for(let i=0;i<NMAX;i++){
+    aP[i*4]=P[i*3];aP[i*4+1]=P[i*3+1];aP[i*4+2]=P[i*3+2];
+    let x=O[i*2]/127,y=O[i*2+1]/127;const z=1-Math.abs(x)-Math.abs(y);if(z<0){const t=x;x=(1-Math.abs(y))*(t>=0?1:-1);y=(1-Math.abs(t))*(y>=0?1:-1)}
+    const l=127/Math.hypot(x,y,z);aN[i*4]=x*l;aN[i*4+1]=y*l;aN[i*4+2]=z*l;
+    aM[i*4]=M[i*2];aM[i*4+1]=M[i*2+1];aM[i*4+2]=rnd()*255;aM[i*4+3]=rnd()*255;
+    home[i*4]=P[i*3]/32767.5-1;home[i*4+1]=P[i*3+1]/32767.5-1;home[i*4+2]=P[i*3+2]/32767.5-1;home[i*4+3]=rnd();
+  }
+  coarse=home.subarray(0,2600*4);                                  // the first samples are an even, coarse copy: good for hit-testing
+  const t=new THREE.DataTexture(home,SW,SHN,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;simU.tH.value=t;
+  dotGeo=new THREE.BufferGeometry();
+  dotGeo.setAttribute('aP',new THREE.BufferAttribute(aP,4,true));dotGeo.setAttribute('aN',new THREE.BufferAttribute(aN,4,true));dotGeo.setAttribute('aM',new THREE.BufferAttribute(aM,4,true));
+  for(const L of [splatL,shadowL,dotL])L.m.geometry=dotGeo;
+  pstate=pair(SW,SHN,{count:2,nearest:true,type:FLOAT_OK?THREE.FloatType:THREE.HalfFloatType});
+  countDots();
+}
+let thin=1;
+function countDots(){
+  if(!NMAX)return;
+  const D=-U.uHC.value.z,ppu=innerHeight/(2*TANH*D);                 // css pixels per head unit
+  const sp=LOOK.gap/ppu*thin;
+  ND=Math.round(clamp(Math.pow(SPK/sp,2),14000,NMAX));
+  dotGeo.setDrawRange(0,ND);dotU.uSpW.value=SPK/Math.sqrt(ND);
+}
+
+/* ---------- the aura: a fluid simulation around the head, stirred by the pointer ---------- */
+const FL='uniform sampler2D uVel;uniform vec2 uTexel;';
+const uTexel={value:new THREE.Vector2()};
+const maskU={...U,uLod:{value:0}};
+const maskMat=quad(`uniform sampler2D tSplat;uniform float uLod;uniform float uHeadIn;uniform float uMargin;uniform float uAsp;
+float A(vec2 uv,float lod){vec2 k=step(vec2(0.),uv)*step(uv,vec2(1.));return textureLod(tSplat,uv,lod).a*k.x*k.y;}
+void main(){
+  vec2 su=.5+(vUv-.5)*uMargin;float wide=A(su,uLod)*2.;
+  for(int i=0;i<8;i++){float a=float(i)*.7853982;wide+=A(su+vec2(cos(a)/uAsp,sin(a))*.026,uLod)+A(su+vec2(cos(a+.3927)/uAsp,sin(a+.3927))*.052,uLod+1.)*.75;}
+  o=vec4(wide/16.*uHeadIn,A(su,max(uLod-1.6,0.))*uHeadIn,0.,1.);
+}`,maskU);
+const velU={...U,uVel:{value:null},uDye:{value:null},uMask:{value:null},uTexel,uEmit:{value:0},uPtr:{value:new THREE.Vector2()},uPtrV:{value:new THREE.Vector2()}};
+const velMat=quad(`uniform sampler2D uVel;uniform sampler2D uDye;uniform sampler2D uMask;
+uniform vec2 uScale;uniform vec2 uTexel;uniform float uDt;uniform float uTime;uniform float uWarp;uniform float uEmit;uniform vec2 uHead;uniform vec2 uPtr;uniform vec2 uPtrV;uniform vec2 uSunP;uniform float uAsp;
+${NOISE2}
+vec2 curlN(vec2 p){const float e=.07;return vec2(snoise(p+vec2(0.,e))-snoise(p-vec2(0.,e)),snoise(p-vec2(e,0.))-snoise(p+vec2(e,0.)))/(2.*e);}
+void main(){
+  vec2 P=(vUv-.5)*uScale;
+  vec2 v=texture(uVel,vUv-uDt*texture(uVel,vUv).xy/uScale).xy;
+  vec4 d=texture(uDye,vUv);vec2 mm=texture(uMask,vUv).rg;vec2 k=uTexel*2.;
+  vec2 g=vec2(texture(uMask,vUv+vec2(k.x,0.)).r-texture(uMask,vUv-vec2(k.x,0.)).r,texture(uMask,vUv+vec2(0.,k.y)).r-texture(uMask,vUv-vec2(0.,k.y)).r);
+  vec2 nOut=-g/max(length(g),1e-4);
+  float band=mm.r*(1.-mm.r)*4.*(1.-smoothstep(.3,.75,mm.g));
+  vec2 e=P-uHead;float r=length(e);vec2 rad=e/max(r,1e-3);
+  vec2 away=normalize(uHead-uSunP*.5*vec2(uAsp,1.)+vec2(0.,.35));                       // the light blows the aura back off the head
+  float wisp=.5+.5*snoise(P*3.+vec2(1.7,-uTime*.3));
+  vec2 F=nOut*band*uEmit*(.2+wisp)*.22;
+  F+=away*(.09+.10*band)+rad*(.008+uWarp*.12)/(.12+r);
+  F.y+=(d.r+d.b)*.02;
+  F+=curlN(P*1.5+vec2(uTime*.05,-uTime*.04))*.009+curlN(P*4.3+vec2(-uTime*.11,uTime*.09))*.004;
+  vec2 dp=P-uPtr;F+=uPtrV*exp(-dot(dp,dp)/.007)*5.;
+  v+=F*uDt;v*=exp(-uDt*.62);
+  v*=1.-.8*smoothstep(.5,.9,mm.g)*(1.-min(1.,length(uPtrV)*exp(-dot(dp,dp)/.02)*3.));
+  float sp=length(v);v*=min(1.,2.5/max(sp,1e-4));
+  o=vec4(v,0.,1.);
+}`,velU);
+const vortU={uVel:{value:null},uTexel,uDt:U.uDt};
+const vortMat=quad(FL+`uniform float uDt;
+float cu(vec2 uv){return .5*(texture(uVel,uv+vec2(uTexel.x,0.)).y-texture(uVel,uv-vec2(uTexel.x,0.)).y-texture(uVel,uv+vec2(0.,uTexel.y)).x+texture(uVel,uv-vec2(0.,uTexel.y)).x);}
+void main(){
+  float L=cu(vUv-vec2(uTexel.x,0.)),R=cu(vUv+vec2(uTexel.x,0.)),T=cu(vUv+vec2(0.,uTexel.y)),B=cu(vUv-vec2(0.,uTexel.y)),C=cu(vUv);
+  vec2 f=.5*vec2(abs(T)-abs(B),abs(R)-abs(L));f/=length(f)+1e-4;f*=5.*C;f.y*=-1.;
+  o=vec4(texture(uVel,vUv).xy+f*uDt,0.,1.);
+}`,vortU);
+const divU={uVel:{value:null},uTexel};
+const divMat=quad(FL+`void main(){float L=texture(uVel,vUv-vec2(uTexel.x,0.)).x,R=texture(uVel,vUv+vec2(uTexel.x,0.)).x,T=texture(uVel,vUv+vec2(0.,uTexel.y)).y,B=texture(uVel,vUv-vec2(0.,uTexel.y)).y;o=vec4(.5*(R-L+T-B),0.,0.,1.);}`,divU);
+const presU={uP:{value:null},uDiv:{value:null},uTexel,uK:{value:1}};
+const PR='uniform sampler2D uP;float P(vec2 uv){vec2 k=step(vec2(0.),uv)*step(uv,vec2(1.));return texture(uP,uv).r*k.x*k.y;}';
+const presMat=quad(PR+`uniform sampler2D uDiv;uniform vec2 uTexel;uniform float uK;
+void main(){o=vec4(((P(vUv-vec2(uTexel.x,0.))+P(vUv+vec2(uTexel.x,0.))+P(vUv+vec2(0.,uTexel.y))+P(vUv-vec2(0.,uTexel.y)))*uK-texture(uDiv,vUv).r)*.25,0.,0.,1.);}`,presU);
+const gradU={uP:{value:null},uVel:{value:null},uTexel};
+const gradMat=quad(FL+PR+`void main(){vec2 g=vec2(P(vUv+vec2(uTexel.x,0.))-P(vUv-vec2(uTexel.x,0.)),P(vUv+vec2(0.,uTexel.y))-P(vUv-vec2(0.,uTexel.y)));o=vec4(texture(uVel,vUv).xy-.75*g,0.,1.);}`,gradU);
+const dyeU={...U,uVel:{value:null},uDye:{value:null},uMask:{value:null},uEmit:velU.uEmit,uPtr:velU.uPtr,uPtrV:velU.uPtrV};
+const dyeMat=quad(`uniform sampler2D uVel;uniform sampler2D uDye;uniform sampler2D uMask;
+uniform vec2 uScale;uniform float uDt;uniform float uTime;uniform float uWarp;uniform float uEmit;uniform vec2 uHead;uniform vec2 uPtr;uniform vec2 uPtrV;uniform vec2 uSunP;uniform float uAsp;
+${NOISE2}
+void main(){   // r: body of the aura   b: hot, fresh gas
+  vec2 P=(vUv-.5)*uScale;
+  vec4 d=texture(uDye,vUv-uDt*texture(uVel,vUv).xy/uScale);
+  d.r+=d.b*uDt*.5;d*=exp(-uDt*vec4(.22,.2,1.1,.2)*(1.+.7*uWarp));
+  vec2 q=abs(vUv-.5)*2.;d*=1.-smoothstep(.86,1.,max(q.x,q.y))*min(1.,uDt*6.);
+  vec2 mm=texture(uMask,vUv).rg;
+  d*=1.-smoothstep(.55,.9,mm.g)*min(1.,uDt*6.);
+  float band=mm.r*(1.-mm.r)*4.;band*=band*(1.-smoothstep(.3,.75,mm.g));
+  vec2 kx=vec2(.012,0.)/uScale;vec2 gn=-vec2(texture(uMask,vUv+kx.xy).r-texture(uMask,vUv-kx.xy).r,texture(uMask,vUv+vec2(0.,.012/uScale.y)).r-texture(uMask,vUv-vec2(0.,.012/uScale.y)).r);
+  vec2 away=normalize(uHead-uSunP*.5*vec2(uAsp,1.)+vec2(0.,.45));
+  band*=mix(.10,1.5,smoothstep(-.35,.85,dot(gn/max(length(gn),1e-4),away)));
+  float n1=snoise(P*5.+vec2(0.,-uTime*.45))*.5+.5,n3=snoise(P*11.+vec2(uTime*.3,-uTime*.8))*.5+.5;
+  d.r+=band*uEmit*(.12+1.2*n1*n1)*1.5*uDt;
+  d.b+=band*uEmit*pow(n3,4.)*2.*uDt;
+  vec2 dp=P-uPtr;float ps=min(length(uPtrV),2.)*smoothstep(.02,.35,mm.r);
+  d.b+=ps*exp(-dot(dp,dp)/.003)*.8*uDt;
+  o=min(max(d,0.),vec4(8.));
+}`,dyeU);
+let sim=null;
+function allocSim(a){
+  if(sim&&Math.abs(Math.log(a/sim.asp))<.12)return;
+  if(sim){sim.vel.dispose();sim.pres.dispose();sim.dye.dispose();sim.div.dispose();sim.mask.dispose()}
+  const k=clamp(a,1/2.3,2.3),f=b=>a>=1?[Math.round(b*k),b]:[b,Math.round(b/k)],[sw,sh]=f(Q.sim),[dw,dh]=f(Q.dye);
+  sim={asp:a,vel:pair(sw,sh),pres:pair(sw,sh),dye:pair(dw,dh),div:target(sw,sh),mask:target(sw,sh)};
+  uTexel.value.set(1/sw,1/sh);
+}
+function fluidStep(dt){
+  U.uDt.value=dt;pass(maskMat,sim.mask);
+  velU.uVel.value=sim.vel.read.texture;velU.uDye.value=sim.dye.read.texture;velU.uMask.value=sim.mask.texture;pass(velMat,sim.vel.write);sim.vel.swap();
+  vortU.uVel.value=sim.vel.read.texture;pass(vortMat,sim.vel.write);sim.vel.swap();
+  divU.uVel.value=sim.vel.read.texture;pass(divMat,sim.div);presU.uDiv.value=sim.div.texture;
+  for(let i=0;i<Q.iters;i++){presU.uP.value=sim.pres.read.texture;presU.uK.value=i?1:.8;pass(presMat,sim.pres.write);sim.pres.swap()}
+  gradU.uP.value=sim.pres.read.texture;gradU.uVel.value=sim.vel.read.texture;pass(gradMat,sim.vel.write);sim.vel.swap();
+  dyeU.uVel.value=sim.vel.read.texture;dyeU.uDye.value=sim.dye.read.texture;dyeU.uMask.value=sim.mask.texture;pass(dyeMat,sim.dye.write);sim.dye.swap();
+  U.tDye.value=sim.dye.read.texture;U.tVelF.value=sim.vel.read.texture;
+}
+
+/* ---------- the air: ray-marched cloud, haze and aura, lit by the star ---------- */
+let vol=null,volN=0;
+const volU={...U,tHB:{value:null},tHF:{value:null},uFrame:{value:0},uBlend:{value:1},uAmt:{value:new THREE.Vector4()},uSteps:{value:Q.steps},uHist:{value:new THREE.Vector2()}};
+const volMat=quad(`
+uniform sampler3D tNoise;uniform sampler2D tDye;uniform sampler2D tVelF;uniform sampler2D tHB;uniform sampler2D tHF;
+uniform vec3 uHC;uniform vec3 uSunDir;uniform vec3 uWind;uniform float uSun;uniform float uAir;uniform float uFrame;uniform float uBlend;uniform vec4 uAmt;uniform float uMargin;uniform float uTime;uniform float uHeadIn;uniform float uSteps;uniform float uWarp;
+${THEME}${LENS}${RIDGE}
+float cloudTop(vec3 p){
+  float far=smoothstep(5.,17.,-p.z);
+  float a=texture(tNoise,vec3(p.x,p.z,4.)*.041+vec3(.13,.4,.2)+uWind.xzy*.22).a,b=texture(tNoise,vec3(p.x,p.z,9.)*.13+uWind.xzy*.6).a;
+  vec2 hq=(p.xz-uHC.xz-vec2(-.05,.42))*vec2(.72,.95);
+  return -.60+(a-.52)*mix(.55,3.1,far)+(b-.5)*mix(.35,.9,far)-.10*far+(-.10+1.9*b)*exp(-dot(hq,hq)*.9);
+}
+float cloud(vec3 p,float fine){
+  float h=cloudTop(p)-p.y;if(h<-.02)return 0.;
+  float base=smoothstep(-.02,.52,h);
+  vec4 n=texture(tNoise,p*vec3(.23,.30,.23)+uWind);
+  float d=clamp((n.r*1.15-(1.-base*1.15))/max(base*1.15,.05),0.,1.)*smoothstep(-.02,.12,h);
+  if(fine>.5&&d>0.){float f=texture(tNoise,p*1.05+uWind*2.6).b*.6+texture(tNoise,p*2.7+uWind*4.).b*.4;d=clamp((d-(1.-f)*.62)/.50,0.,1.);}
+  return d;
+}
+float hg(float c,float g){float g2=g*g;return (1.-g2)/pow(1.+g2-2.*g*c,1.5)*.0796;}
+void main(){
+  float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uFrame*.61803399);
+  vec2 ndc=vUv*2.-1.;
+  vec3 rd=vec3((ndc-uLens.zw)/uLens.xy,-1.);float rl=length(rd);vec3 rn=rd/rl;
+  vec2 ru=ridgeUV(rd.xy);float cov=ridgeAt(ru,3.),rz=mix(14.+50.*ridgeAt(ru,2.),17.,smoothstep(-.05,-.085,rd.y));
+  float tEnd=cov>.5?min(rz,40.):40.;
+  float mu=dot(rn,uSunDir);
+  float ph0=hg(mu,.70)*.95+hg(mu,.1)*.22,ph1=hg(mu,.42)*.9,hz=hg(mu,.80)*.6+hg(mu,.3)*.5;
+  vec3 sunC=mix(c3,c2,.22)*uSun*uAmt.w;vec3 amb=(c1*4.6+c2*.34)*(.15+.85*uSun);
+  float Tr=1.,TF=1.;vec3 S=vec3(0.),SF=vec3(0.);bool split=false;
+  const float t0=2.2;float g=pow(40./t0,1./uSteps);
+  float hd=-uHC.z;
+  for(int i=0;i<64;i++){
+    if(float(i)>=uSteps)break;
+    float t=t0*pow(g,float(i)+jit);float dt=t*(g-1.)*rl;
+    if(t>tEnd)break;
+    if(!split&&t>hd-.12){split=true;SF=S;TF=Tr;}
+    vec3 p=uCam+rd*t;
+    // close to the head the air is pushed around by the fluid simulation
+    float nearH=exp(-pow((t-hd-.15)/.75,2.));
+    vec2 su=.5+(vUv-.5)/uMargin;vec4 dy=vec4(0.);
+    if(nearH>.02){vec2 fv=textureLod(tVelF,su,0.).xy;p.xy-=fv*.55*nearH;dy=textureLod(tDye,su,0.);}
+    float dc=p.y<2.3?cloud(p,1.)*uAmt.x:0.;
+    float haze=.010*exp(-max(p.y+.7,-.4)*.85)*uAmt.z;
+    float au=0.;
+    if(nearH>.02){float n=texture(tNoise,p*.9+vec3(0.,-uTime*.05,uTime*.03)).a;au=(dy.r*.55+dy.b*.7)*exp(-pow((t-hd-.32)/.42,2.))*(.35+1.3*n)*uAmt.y;}
+    float sc=dc*2.6+haze+au*.55;
+    if(sc>.0004){
+      vec3 hp=uHC+vec3(0.,.02,0.)-p;
+      // the head throws a shadow through the mist
+      float along=dot(hp,uSunDir);float b=length(hp-uSunDir*along);
+      float hs=along>0.?mix(1.,smoothstep(.42,.95,b),uHeadIn*.85):1.;
+      float ta=0.;
+      if(dc>.004){float st=.16+t*.012;vec3 lp=p;for(int k=0;k<3;k++){lp+=uSunDir*st;ta+=cloud(lp,k==0?1.:0.)*st;st*=2.1;}}
+      float a1=exp(-ta*6.5),a2=exp(-ta*1.9)*.20;
+      float powder=1.-exp(-(ta+dc*.4)*5.);
+      vec3 L=sunC*hs*mix(.30,1.15,smoothstep(3.,13.,t))*((a1*ph0+a2*ph1)*mix(1.,powder*1.4,.45)*dc*2.6+mix(c2,c3,.55)/max(c3,vec3(.05))*hz*exp(-ta*1.5)*(haze*1.5+au*.35));
+      float up=clamp(.55+p.y*.35,.2,1.);
+      L+=amb*up*(dc*2.6*(.18+.82*exp(-ta*1.6))+haze*.6+au*.25)*.30;
+      float hr=dot(hp,hp);
+      L+=mix(c2,c3,.25)*uHeadIn*(dc*2.6+haze+au)*.085/(.30+hr*3.2);                         // the head lights the air around it
+      L+=(c2*au*.10+mix(c2,c3,.6)*dy.b*nearH*uAmt.y*.05*exp(-pow((t-hd-.32)/.42,2.)))*uSun;
+      float Ts=exp(-sc*dt);
+      S+=Tr*L/sc*(1.-Ts);Tr*=Ts;
+      if(Tr<.012)break;
+    }
+  }
+  if(!split){SF=S;TF=Tr;}
+  vec4 B=vec4((S-SF)/max(TF,.02)*uAir,mix(1.,Tr/max(TF,.02),uAir)),Fr=vec4(SF*uAir,mix(1.,TF,uAir));
+  oB=mix(texture(tHB,vUv),min(B,vec4(30.)),uBlend);oF=mix(texture(tHF,vUv),min(Fr,vec4(30.)),uBlend);
+}`,volU,{outs:'layout(location=0) out vec4 oB;layout(location=1) out vec4 oF;'});
+
+/* ---------- the sky and the mountains ---------- */
+const sceneRT=target(2,2);
+const skyU={...U,uSky:{value:new THREE.Vector4()},uPxT:{value:.0005}};
+const skyMat=quad(`
+uniform sampler3D tNoise;uniform float uTime;uniform float uSun;uniform float uAir;uniform float uWarp;uniform vec3 uSunDir;uniform vec4 uSky;uniform float uPxT;
+${THEME}${LENS}${RIDGE}${HASH}
+float speck(vec2 p,float cell,float dens){vec2 i=floor(p/cell);vec3 h=h32(i+17.);vec2 c=(i+.2+.6*h.xy)*cell;float s=max(uPxT*.75,cell*.035);vec2 d=p-c;return step(1.-dens,h.z)*exp(-dot(d,d)/(s*s))*(.25+.75*fract(h.z*91.7));}
+void main(){
+  vec2 ndc=vUv*2.-1.;vec2 tn=(ndc-uLens.zw)/uLens.xy;vec3 rd=normalize(vec3(tn,-1.));
+  float mu=max(dot(rd,uSunDir),0.);
+  float up=clamp(tn.y*1.6+.1,0.,1.);
+  vec3 col=mix(c1*.10+c2*.012,c0*.42,smoothstep(0.,.55,up))*(.35+.65*uSun);
+  // the galaxy: a band with a warm core, dust lanes and unresolved stars
+  vec2 b=tn-vec2(-.02,.33);float ca=.86,sa=.51;vec2 q=vec2(b.x*ca+b.y*sa,-b.x*sa+b.y*ca);
+  float n0=texture(tNoise,vec3(q*1.7,.31)).a,n1=texture(tNoise,vec3(q*vec2(3.6,4.6)+n0*.35,.62)).a,n2=texture(tNoise,vec3(q*vec2(9.,12.)+n1*.4,.12)).a,n3=texture(tNoise,vec3(q*vec2(21.,26.)+n2*.3,.8)).b;
+  float v=q.y+(n0-.5)*.10;float w=.062+.035*n0;
+  float core=exp(-v*v/(w*w)),wide=exp(-v*v/(w*w*8.));
+  float fil=n1*.55+n2*.30+n3*.15;
+  float lane=smoothstep(.40,.60,n1*.6+n2*.4+(n0-.5)*.3)*exp(-pow((v+.012)/(w*1.05),2.));
+  float glow=(wide*.30*(.35+fil)+core*(.25+1.5*fil*fil))*(1.-.86*lane);
+  float grains=speck(q,.0062,.16)*1.2+speck(q+3.3,.0034,.12)*.7;
+  vec3 gal=mix(mix(c1*2.4,c2,.35),mix(c2,c3,.8),clamp(core*fil*fil*2.6,0.,1.))*glow*glow*.30+mix(c2,c3,.6)*grains*(.04+glow*1.1)*.5;
+  col+=gal*uSky.x*uAir*(1.-.35*uWarp);
+  // the star: a hot point, its glow, a faint ring of scattered light
+  vec2 sd=(ndc-uSkyP())/uLens.xy;
+  o=vec4(col,1.);
+}`.replace('vec2 sd=(ndc-uSkyP())/uLens.xy;',`float an=acos(min(mu,1.));
+  col+=uSun*uSky.y*(c3*(exp(-an*an/.0000125)*70.+exp(-an/.010)*2.4)+mix(c3,c2,.45)*exp(-an/.05)*.26)+mix(c2,c3,.4)*uSun*exp(-an/.24)*.030;
+  // mountains, with the haze of distance laid over them
+  vec2 ru=ridgeUV(tn);float cv=ridgeAt(ru,3.);
+  if(cv>.002&&tn.y<.2067){
+    float dl=ridgeAt(ru,0.),am=ridgeAt(ru,1.),z=ridgeAt(ru,2.);dl*=dl;am*=am;
+    vec3 m=(c3*dl*1.9+mix(c1,c2,.22)*am*.75)*uSun+c0*.05*am;
+    float hz=1.-exp(-z*1.15);
+    vec3 hc=mix(c1*.34+c2*.03,mix(c2,c3,.6)*.20,pow(mu,18.))*uSun;
+    m=mix(m,hc,max(hz,smoothstep(-.015,-.062,tn.y)));
+    col=mix(col,m,cv*smoothstep(0.,.5,uAir));
+  }`),skyU);
+
+// clouds and head go over the sky; whatever the head covers goes dark so the dots read against it
+const backU={...U,tB:{value:null},uLodA:{value:2},uOcc:{value:.93}};
+const backMat=quad(`uniform sampler2D tB;uniform sampler2D tSplat;uniform float uLodA;uniform float uOcc;uniform float uHeadIn;
+void main(){vec4 b=texture(tB,vUv);float a=smoothstep(.70,1.,textureLod(tSplat,vUv,uLodA).a)*uHeadIn*uOcc;o=vec4(b.rgb*(1.-a),b.a*(1.-a));}`,backU,{mat:OVER});
+const frontU={tF:{value:null}};
+const frontMat=quad(`uniform sampler2D tF;void main(){o=texture(tF,vUv);}`,frontU,{mat:OVER});
+
+/* ---------- stars: a real volume, so they streak properly when the pace picks up ---------- */
+const starScene=new THREE.Scene(),dustScene=new THREE.Scene();
+const SN=Q.stars,sA=new Float32Array(SN*4),sB=new Float32Array(SN*2);
+for(let i=0;i<SN;i++){sA.set([Math.random()*6.2832,11*Math.sqrt(Math.random()),Math.random(),Math.pow(Math.random(),2.1)],i*4);sB.set([Math.random(),Math.random()],i*2)}
+const sg=new THREE.InstancedBufferGeometry();
+sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));sg.setIndex([0,1,2,0,2,3]);
+sg.setAttribute('seed',new THREE.InstancedBufferAttribute(sA,4));sg.setAttribute('seed2',new THREE.InstancedBufferAttribute(sB,2));sg.instanceCount=SN;
+const starU={...U,uTravel:{value:0},uRate:{value:0},uAmt:{value:0},uPx:{value:.001}};
+const stars=new THREE.Mesh(sg,new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:starU,...ADD,
+vertexShader:`in vec4 seed;in vec2 seed2;uniform float uTravel;uniform float uRate;uniform float uWarp;uniform float uAsp;uniform float uAmt;uniform float uTime;uniform float uPx;uniform vec2 uSunP;
+out vec2 vP;out float vS;out vec3 vC;out float vB;
+${THEME}${LENS}${RIDGE}
+void main(){
+  float zf=fract(seed.z-uTravel*.045);float z=1.+zf*9.;
+  vec2 w=vec2(cos(seed.x),sin(seed.x))*seed.y;
+  vec2 vp=uSunP*vec2(uAsp,1.)*.5;                                   // everything streams out of the light
+  vec2 c=vp+w/z,cp=vp+w/(z+uRate*.405*(.05+.3*uWarp));
+  vec2 mv=c-cp;float ml=length(mv);float mag=seed.w;
+  float sz=max(mix(.0008,.0024,mag)*(1.+.3/z),uPx*.42);
+  vec2 ax=ml>1e-6?mv/ml:vec2(1.,0.),ay=vec2(-ax.y,ax.x);
+  vec2 pos=(c+cp)*.5+ax*position.x*(sz*3.+ml*.5)+ay*position.y*sz*3.;
+  gl_Position=vec4(pos.x/(uAsp*.5),pos.y*2.,0.,1.);
+  vP=position.xy;vS=ml*.5/sz;
+  vec2 nd=vec2(c.x/(uAsp*.5),c.y*2.);vec2 tn=(nd-uLens.zw)/uLens.xy;
+  float occ=tn.y<.2067?1.-ridgeAt(ridgeUV(tn),3.):1.;
+  float fade=smoothstep(1.,.8,zf)*smoothstep(0.,.1,zf)*occ*smoothstep(.02,.16,length(c-vp));
+  float tw=.82+.18*sin(uTime*(1.5+5.*seed2.y)+seed2.x*40.);
+  vec3 tint=mix(mix(vec3(.72,.82,1.),vec3(1.,.84,.66),seed2.x),mix(c2,c3,.7),.55);
+  vB=pow(mag,5.);vC=tint*(.06+2.6*vB)*tw*fade*uAmt/(1.+vS*.3);
+}`,
+fragmentShader:FS+`in vec2 vP;in float vS;in vec3 vC;in float vB;layout(location=0) out vec4 o;
+void main(){vec2 q=vec2(vP.x*(3.+vS),vP.y*3.);float dx=max(abs(q.x)-vS,0.);float d2=dx*dx+q.y*q.y;
+  o=vec4(vC*(exp(-d2*1.7)+.02/(d2*.6+.3)*(1.-smoothstep(4.,9.,d2))),1.);}`}));
+stars.frustumCulled=false;starScene.add(stars);
+
+// motes in the light, out of focus near the lens
+const NP=Q.dust,sd=new Float32Array(NP*4);
+for(let i=0;i<NP;i++)sd.set([Math.random()*6.283,.5+Math.random()*2.6,Math.random()*4,Math.random()],i*4);
+const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NP*3),3));pg.setAttribute('seed',new THREE.BufferAttribute(sd,4));
+const dustU={...U,uAmt:{value:0},uPxU:dotU.uPxU,uFocus:dotU.uFocus};
+const dustPts=new THREE.Points(pg,new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:dustU,...ADD,
+vertexShader:`in vec4 seed;uniform float uTime;uniform float uAmt;uniform float uPxU;uniform float uFocus;uniform vec3 uHC;uniform vec2 uSunP;out float vA;out float vR;
+${LENS}
+void main(){
+  float y=mod(seed.z+uTime*(.02+.04*seed.w),4.)-1.9;float a=seed.x+uTime*(.015+.025*seed.w)*(seed.w>.5?1.:-1.);
+  vec3 p=uHC+vec3(cos(a)*seed.y*1.25,y,sin(a)*seed.y);gl_Position=clipP(p);float w=gl_Position.w;gl_Position.z=0.;
+  float coc=abs(1./uFocus-1./w)*uPxU*.05;float r=.0032*uPxU/w*(.6+.8*seed.w);float R=sqrt(r*r+coc*coc);
+  gl_PointSize=clamp(2.2*R,1.5,72.);
+  vec2 nd=gl_Position.xy/w-uSunP;float lit=.25+1.6/(1.+dot(nd,nd)*2.6);
+  vA=smoothstep(-1.9,-1.1,y)*(1.-smoothstep(1.4,2.1,y))*uAmt*(.3+.7*fract(seed.w*7.31))*(r*r)/(R*R)*lit*smoothstep(.8,1.6,w);vR=smoothstep(1.5,4.,coc/r);
+}`,
+fragmentShader:FS+`in float vA;in float vR;layout(location=0) out vec4 o;${THEME}
+void main(){float d=length(gl_PointCoord-.5)*2.;float a=mix(exp(-d*d*3.),(1.-smoothstep(.82,1.,d))*(.7+.5*smoothstep(.5,.95,d)),vR);o=vec4(mix(c2,c3,.8)*a*vA*2.2,1.);}`}));
+dustPts.frustumCulled=false;dustScene.add(dustPts);
+
+/* ---------- lens: bloom, shafts of light, anamorphic streak, exposure, grade ---------- */
+const BL=6,down=[],up=[];
+const dsU={uSrc:{value:null},uPx:{value:new THREE.Vector2()},uFirst:{value:0}};
+const dsMat=quad(`uniform sampler2D uSrc;uniform vec2 uPx;uniform float uFirst;
+vec3 S(vec2 k){vec3 c=texture(uSrc,vUv+k*uPx).rgb;return uFirst>.5?min(c,vec3(24.)):c;}
+void main(){
+  vec3 c=S(vec2(0.))*.125+(S(vec2(-2.,2.))+S(vec2(2.,2.))+S(vec2(-2.,-2.))+S(vec2(2.,-2.)))*.03125
+    +(S(vec2(0.,2.))+S(vec2(-2.,0.))+S(vec2(2.,0.))+S(vec2(0.,-2.)))*.0625+(S(vec2(-1.,1.))+S(vec2(1.,1.))+S(vec2(-1.,-1.))+S(vec2(1.,-1.)))*.125;
+  o=vec4(c,1.);
+}`,dsU);
+const usU={uSrc:{value:null},uBase:{value:null},uPx:{value:new THREE.Vector2()},uMix:{value:.6}};
+const usMat=quad(`uniform sampler2D uSrc;uniform sampler2D uBase;uniform vec2 uPx;uniform float uMix;
+void main(){
+  vec4 k=uPx.xyxy*vec4(1.,1.,-1.,0.);
+  vec3 s=texture(uSrc,vUv-k.xy).rgb+texture(uSrc,vUv-k.wy).rgb*2.+texture(uSrc,vUv-k.zy).rgb+texture(uSrc,vUv+k.zw).rgb*2.+texture(uSrc,vUv).rgb*4.
+    +texture(uSrc,vUv+k.xw).rgb*2.+texture(uSrc,vUv+k.zy).rgb+texture(uSrc,vUv+k.wy).rgb*2.+texture(uSrc,vUv+k.xy).rgb;
+  o=vec4(mix(texture(uBase,vUv).rgb,s/16.,uMix),1.);
+}`,usU);
+const rayS=target(2,2),rayA=target(2,2),rayB=target(2,2),anaA=target(2,2),anaB=target(2,2);
+const rayU={uSrc:{value:null},uC:{value:new THREE.Vector2(.5,.5)},uStep:{value:.8},uThr:{value:0},uDecay:{value:.82}};
+const rayMat=quad(`uniform sampler2D uSrc;uniform vec2 uC;uniform float uStep;uniform float uThr;uniform float uDecay;
+void main(){
+  vec2 dv=vUv-uC;vec3 acc=vec3(0.);float w=1.,ws=0.,k=1.;
+  for(int i=0;i<12;i++){vec3 s=texture(uSrc,uC+dv*k).rgb;float l=dot(s,vec3(.3,.5,.2));s*=smoothstep(uThr,uThr*3.+1e-4,l);acc+=min(s,vec3(6.))*w;ws+=w;w*=uDecay;k*=uStep;}
+  o=vec4(acc/ws,1.);
+}`,rayU);
+const anaU={uSrc:{value:null},uDx:{value:0},uThr:{value:0}};
+const anaMat=quad(`uniform sampler2D uSrc;uniform float uDx;uniform float uThr;
+void main(){vec3 a=vec3(0.);float ws=0.;for(int i=-8;i<=8;i++){float w=exp(-abs(float(i))*.22);vec3 s=texture(uSrc,vUv+vec2(float(i)*uDx,0.)).rgb;s*=smoothstep(uThr,uThr*2.+1e-4,max(s.r,max(s.g,s.b)));a+=s*w;ws+=w;}o=vec4(a/ws,1.);}`,anaU);
+const expo=pair(1,1,{nearest:true});let expoSet=false;
+const expU={uSrc:{value:null},uPrev:{value:null},uK:{value:1}};
+const expMat=quad(`uniform sampler2D uSrc;uniform sampler2D uPrev;uniform float uK;
+void main(){float s=0.;for(int y=0;y<6;y++)for(int x=0;x<8;x++){vec3 c=texture(uSrc,(vec2(x,y)+.5)/vec2(8.,6.)).rgb;s+=log(max(dot(c,vec3(.25,.6,.15)),1e-4)+.004);}
+  o=vec4(mix(texture(uPrev,vec2(.5)).r,exp(s/48.),uK),0.,0.,1.);}`,expU);
+
+const finU={...U,uScene:{value:sceneRT.texture},uBloom:{value:null},uHal:{value:null},uRays:{value:rayB.texture},uAna:{value:anaB.texture},uExp:{value:null},uC:rayU.uC,
+  uIn:{value:new THREE.Matrix3()},uOut:{value:new THREE.Matrix3()},uK1:{value:new THREE.Vector4()},uK2:{value:new THREE.Vector4()},uK3:{value:new THREE.Vector4()}};
+const finMat=quad(`
+uniform sampler2D uScene;uniform sampler2D uBloom;uniform sampler2D uHal;uniform sampler2D uRays;uniform sampler2D uAna;uniform sampler2D uExp;uniform sampler2D tSplat;uniform float uTime;uniform float uWarp;uniform vec2 uC;uniform vec4 uK1;uniform vec4 uK2;uniform vec4 uK3;
+${THEME}${HASH}
+// AgX: highlights roll off to white the way film does instead of clipping to a flat colour
+uniform mat3 uIn;uniform mat3 uOut;
+vec3 agxCurve(vec3 x){vec3 x2=x*x,x4=x2*x2;return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;}
+vec3 agx(vec3 v){
+  v=uIn*max(v,vec3(0.));v=clamp((log2(max(v,vec3(1e-10)))+12.47393)/16.5,0.,1.);v=agxCurve(v);
+  float l=dot(v,vec3(.2126,.7152,.0722));v=pow(max(v,vec3(0.)),vec3(uK3.y));v=l+uK3.x*(v-l);
+  return clamp(uOut*v,0.,1.);
+}
+void main(){
+  vec2 d=vUv-.5;float r2=dot(d,d);vec2 off=d*r2*(.0035+.010*uWarp);
+  vec3 c=vec3(texture(uScene,vUv-off).r,texture(uScene,vUv).g,texture(uScene,vUv+off).b);
+  if(uWarp>.01){vec2 dh=vUv-uC;vec3 acc=c;float jt=h12(gl_FragCoord.xy+floor(uTime*60.)*vec2(3.7,9.1));
+    for(int i=1;i<8;i++)acc+=texture(uScene,vUv-dh*(float(i)-jt)*.006*uWarp).rgb;
+    c=mix(c,acc/8.,smoothstep(.25,.8,length(dh))*uWarp*(1.-smoothstep(.05,.5,textureLod(tSplat,vUv,3.).a)));}   // the head stays sharp
+  c=mix(c,texture(uBloom,vUv).rgb,uK1.x);                                     // glare inside the lens
+  c+=texture(uHal,vUv).rgb*mix(vec3(1.,.45,.28),normalize(c2+1e-3)*1.2,.5)*uK1.y;     // halation: the hottest light bleeds
+  c+=texture(uRays,vUv).rgb*uK1.z*(1.+.6*uWarp);
+  c+=texture(uAna,vUv).rgb*mix(normalize(c2+1e-3)*1.4,vec3(1.),.25)*uK1.w;
+  float ev=clamp(pow(.055/max(texture(uExp,vec2(.5)).r,.004),.28),.78,1.28);     // the eye adapts, a little
+  c*=uK2.x*ev/pow(1.+r2*.95,2.);
+  c=agx(c);
+  float lum=dot(c,vec3(.3,.59,.11));
+  // a colourist's touch: shadows lean into the ground colour, highlights into the light
+  c+=normalize(c1+1e-4)*.013*(1.-smoothstep(0.,.35,lum))*uK2.z;
+  c*=mix(vec3(1.),normalize(c3)*1.7320508,.16*smoothstep(.35,.95,lum));
+  float g=h12(gl_FragCoord.xy+floor(uTime*24.)*vec2(7.13,3.71))+h12(gl_FragCoord.yx+floor(uTime*24.)*vec2(2.7,5.9))-1.;
+  c+=g*(uK2.y*(.25+.75*smoothstep(0.,.2,lum)*(1.-.6*smoothstep(.6,1.,lum)))+.004);
+  o=vec4(c,1.);
+}`,finU);
+
+/* ---------- framing ---------- */
+const TANH=Math.tan(15*Math.PI/180),SHIFT=-.42;      // a long lens, shifted up: low horizon, no leaning verticals
+const headN=new THREE.Vector2(),sunN=new THREE.Vector2();
+let headD=5.2;
+function frameUp(a){
+  const wide=sstep(.75,1.5,a);
+  headD=Math.max(2/(2*TANH*LOOK.fill),1.62/(2*TANH*Math.max(a,.3)*.96));
+  headN.set(lerp(-.02,-.20,wide),lerp(.02,.045,wide));sunN.set(lerp(.60,.62,wide),lerp(.74,.60,wide));
+  U.uLens.value.set(1/(TANH*a),1/TANH,0,SHIFT);
+  U.uHC.value.set(headN.x*TANH*a*headD,(headN.y-SHIFT)*TANH*headD,-headD);
+  U.uHead.value.set(headN.x*.5*a,headN.y*.5);
+  U.uSunP.value.copy(sunN);U.uSunDir.value.set(sunN.x*TANH*a,(sunN.y-SHIFT)*TANH,-1).normalize();
+  rayU.uC.value.set(sunN.x*.5+.5,sunN.y*.5+.5);
+  const k=U.uKeyDir.value,x=dotU.uKx.value.set(0,1,0).cross(k).normalize();dotU.uKy.value.copy(k).cross(x);
 }
 function applySize(){
-  const w=innerWidth,h=innerHeight;
+  const w=Math.max(2,innerWidth),h=Math.max(2,innerHeight),a=w/h;
   renderer.setPixelRatio(pr);renderer.setSize(w,h,false);
-  composer.setPixelRatio(pr);composer.setSize(w,h);
-  bgRT.setSize(Math.max(2,Math.round(w*pr*BG_SCALE)),Math.max(2,Math.round(h*pr*BG_SCALE)));
-  const hh=Math.max(2,Math.round(h*pr*HEAD_SCALE));
-  headRT.setSize(Math.max(2,Math.round(w*pr*HEAD_SCALE)),hh);
-  compU.uLod.value=Math.max(0,Math.log2(hh/520));
-  camera.aspect=w/h;camera.updateProjectionMatrix();fit();
-  bgU.uRes.value.set(w,h);compU.uAsp.value=w/h;
-  partU.uScale.value=h*pr/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
+  const k=Math.min(1,Math.sqrt(Q.scenePx/(w*h*pr*pr)));
+  const sw=Math.max(2,Math.round(w*pr*k)),sh=Math.max(2,Math.round(h*pr*k));
+  sceneRT.setSize(sw,sh);
+  frameUp(a);
+  const dh=Math.min(sh,COARSE?760:900),dw=Math.round(dh*a);splatRT.setSize(dw,dh);
+  dotU.uSplatPx.value=dh/(2*TANH);dotU.uPxU.value=sh/(2*TANH);dotU.uRes.value.set(sw,sh);
+  maskU.uLod.value=Math.max(0,Math.log2(dh*.012));backU.uLodA.value=Math.max(0,Math.log2(dh*.0035));
+  for(let i=0;i<BL;i++){
+    const bw=Math.max(2,sw>>(i+1)),bh=Math.max(2,sh>>(i+1));
+    if(!down[i]){down[i]=target(bw,bh);up[i]=target(bw,bh)}else{down[i].setSize(bw,bh);up[i].setSize(bw,bh)}
+  }
+  for(const t of [rayS,rayA,rayB])t.setSize(sw>>2,sh>>2);for(const t of [anaA,anaB])t.setSize(sw>>2,sh>>3);
+  const vh=Math.round(Math.min(sh*.5,Q.vol*Math.min(1.6,Math.max(1,1/Math.max(a,.6))))),vw=Math.round(vh*a);
+  if(vol)vol.dispose();vol=pair(vw,vh,{count:2});volN=0;
+  allocSim(a);
+  U.uAsp.value=a;U.uScale.value.set(a*MARGIN,MARGIN);skyU.uPxT.value=2*TANH/sh;starU.uPx.value=1/sh;
+  countDots();
 }
 applySize();
 addEventListener('resize',applySize);
 
-/* ---------- theme cycling + dots ---------- */
+/* ---------- colour grades: slow drift between them, or pick one ---------- */
 let tIdx=0,nIdx=0,tStart=-1,nextAt=T.firstHold,now=0;
 dotsEl.innerHTML=THEMES.map((t,i)=>`<button type="button" aria-label="${t.name} theme" aria-pressed="${i===0}" data-i="${i}"></button>`).join('');
 const dotBtns=[...dotsEl.children];
-function markDots(i){dotBtns.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))}
-function startTo(i,ts){for(let j=0;j<5;j++)from[j].copy(cur[j]);nIdx=i;tStart=ts;markDots(i)}
-dotsEl.addEventListener('pointerdown',e=>e.stopPropagation());
-dotsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)startTo(+b.dataset.i,now)});
+function startTo(i,ts){for(let j=0;j<5;j++)from[j].copy(cur[j]);nIdx=i;tStart=ts;dotBtns.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))}
+dotsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b){startTo(+b.dataset.i,now);b.blur()}});
 function themeStep(ts){
   if(tStart<0&&ts>=nextAt)startTo((tIdx+1)%THEMES.length,ts);
   if(tStart>=0){
-    let k=(ts-tStart)/TRANS;
-    if(k>=1){k=1;tIdx=nIdx;tStart=-1;nextAt=ts+HOLD}
-    const e=k*k*(3-2*k);
-    for(let j=0;j<5;j++)cur[j].copy(from[j]).lerp(TH[nIdx][j],e);
+    let k=(ts-tStart)/TRANS;if(k>=1){k=1;tIdx=nIdx;tStart=-1;nextAt=ts+HOLD}
+    const e=k*k*(3-2*k);for(let j=0;j<5;j++)cur[j].copy(from[j]).lerp(TH[nIdx][j],e);
   }
 }
 
-/* ---------- input: mouse hover, touch tap + drag ---------- */
-const ptr={x:0,y:0,last:-1e9};
-function setPtr(e){ptr.x=e.clientX/innerWidth*2-1;ptr.y=-(e.clientY/innerHeight)*2+1;ptr.last=now}
+/* ---------- input ---------- */
+// pointer: moving it carves through the dots. mouse needs no button, touch is a drag
+const ptr={x:0,y:0,on:false,fresh:false,moved:-9};
+function setPtr(e){ptr.x=e.clientX/innerWidth*2-1;ptr.y=1-e.clientY/innerHeight*2;if(!ptr.on)ptr.fresh=true;ptr.on=true;ptr.moved=now}
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)setPtr(e)},{passive:true});
-addEventListener('pointerdown',setPtr,{passive:true});
-document.documentElement.addEventListener('mouseleave',()=>{ptr.last=Math.min(ptr.last,now-2.5)});
-const IDLE=4;
-const gx=S(),gy=S(),bx=S(),by=S(),lx=S(),ly=S(),amt=S(),wp=S();
-let pbx=0,pby=0,travel=0;const vel=new THREE.Vector2();
+addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')ptr.on=false;setPtr(e)},{passive:true});
+const ptrOff=e=>{if(!e||e.pointerType!=='mouse')ptr.on=false};
+addEventListener('pointerup',ptrOff);addEventListener('pointercancel',ptrOff);
+document.documentElement.addEventListener('mouseleave',()=>{ptr.on=false});
+// keys: arrows or WASD turn the head. it goes back to its pose a few seconds after the last press
+const held=new Set(),KEY={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
+let keyT=-99;
+addEventListener('keydown',e=>{const k=KEY[e.code];if(!k||e.ctrlKey||e.metaKey||e.altKey)return;held.add(e.code);keyT=now;e.preventDefault()});
+addEventListener('keyup',e=>{if(held.delete(e.code))keyT=now});
+addEventListener('blur',()=>{if(held.size)keyT=now;held.clear();ptr.on=false});
 
-/* ---------- load the head ---------- */
-let faceReady=false,faceT0=-1;
-function toFloat(a){
-  if(!a.isInterleavedBufferAttribute&&a.array instanceof Float32Array)return a;
-  const n=a.count,s=a.itemSize,o=new Float32Array(n*s);
-  for(let i=0;i<n;i++){o[i*s]=a.getX(i);if(s>1)o[i*s+1]=a.getY(i);if(s>2)o[i*s+2]=a.getZ(i);if(s>3)o[i*s+3]=a.getW(i)}
-  return new THREE.BufferAttribute(o,s);
+/* ---------- load ---------- */
+let headReady=false,headT0=-1,ridgeReady=0;
+new THREE.TextureLoader().load('ridge.jpg',t=>{t.flipY=false;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.colorSpace=THREE.NoColorSpace;t.needsUpdate=true;U.tRidge.value=t;ridgeReady=1},undefined,err=>console.error('ridge.jpg did not load',err));
+{const t=new THREE.DataTexture(new Uint8Array(4),1,1);t.needsUpdate=true;U.tRidge.value=t}
+async function loadHead(){
+  const res=await fetch('head.json');if(!res.ok)throw new Error('head.json '+res.status);
+  const rd=res.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;loadEl.textContent=`Loading ${Math.min(99,Math.round(got/2621660*100))}%`}
+  return JSON.parse(await new Blob(parts).text());
 }
-function onFace(gltf){
-  let src=null;gltf.scene.traverse(o=>{if(o.isMesh&&!src)src=o});
-  if(!src){loadEl.textContent='The face model is empty.';loadEl.classList.add('on');return}
-  gltf.scene.updateMatrixWorld(true);
-  const g=src.geometry;
-  for(const k of ['position','normal'])if(g.attributes[k])g.setAttribute(k,toFloat(g.attributes[k]));
-  g.applyMatrix4(src.matrixWorld);
-  if(!g.attributes.normal)g.computeVertexNormals();
-  g.computeBoundingBox();
-  const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),s=2/(b.max.y-b.min.y);
-  g.translate(-c.x,-c.y,-c.z);g.scale(s,s,s);g.computeBoundingSphere();
-  let map=src.material&&src.material.map;
-  if(!map){map=new THREE.DataTexture(new Uint8Array([200,200,200,255]),1,1);map.needsUpdate=true}
-  map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  map.updateMatrix();faceU.map.value=map;faceU.uvT.value.copy(map.matrix);
-  const face=new THREE.Mesh(g,faceMat);face.frustumCulled=false;
-  inner.add(face);
-  faceReady=true;loadEl.classList.remove('on');
-}
-function failFace(err){console.error(err);loadEl.textContent='Could not load the face model';loadEl.classList.add('on')}
-// face.json is a standard glTF file with its buffer embedded; rebuild a GLB in memory (no data: fetches)
-async function loadFace(){
-  const res=await fetch('face.json');if(!res.ok)throw new Error('face.json '+res.status);
-  const total=+res.headers.get('content-length')||0,rd=res.body.getReader(),parts=[];let got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
-    loadEl.textContent=total?`Loading ${Math.min(99,Math.round(got/total*100))}%`:`Loading ${(got/1048576).toFixed(1)} MB`}
-  const raw=new Uint8Array(got);let o=0;for(const p of parts){raw.set(p,o);o+=p.length}
-  const j=JSON.parse(new TextDecoder().decode(raw));
-  const u=j.buffers[0].uri,s=atob(u.slice(u.indexOf(',')+1)),bin=new Uint8Array(s.length);
-  for(let i=0;i<s.length;i++)bin[i]=s.charCodeAt(i);
-  delete j.buffers[0].uri;j.buffers[0].byteLength=bin.length;
-  const js=new TextEncoder().encode(JSON.stringify(j));
-  const jl=(js.length+3)&~3,bl=(bin.length+3)&~3,glb=new Uint8Array(28+jl+bl),dv=new DataView(glb.buffer);
-  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,glb.length,true);
-  dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);glb.set(js,20);glb.fill(0x20,20+js.length,20+jl);
-  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);glb.set(bin,28+jl);
-  return new Promise((ok,no)=>new GLTFLoader().parse(glb.buffer,'./',ok,no));
-}
-loadFace().then(onFace).catch(failFace);
+loadHead().then(j=>{initDots(j);headReady=true;loadEl.classList.remove('on')}).catch(err=>{console.error(err);loadEl.textContent='Could not load the head';loadEl.classList.add('on')});
 
 /* ---------- adaptive quality ---------- */
-let fAcc=0,fN=0,goodRuns=0,lastAdj=0;
+let fAcc=0,fN=0,lastAdj=0,lvl=0,was=9,stuck=0;
 function adapt(dt,ts){
-  fAcc+=dt;fN++;
-  if(fN<90||ts-lastAdj<2.5)return;
+  fAcc+=dt;fN++;if(fN<75||ts-lastAdj<2.5)return;
   const avg=fAcc/fN;fAcc=0;fN=0;
-  if(avg>1/40&&pr>.75){pr=Math.max(.75,pr-.25);applySize();lastAdj=ts;goodRuns=0}
-  else if(avg<1/57&&pr<MAXPR){if(++goodRuns>=3){pr=Math.min(MAXPR,pr+.25);applySize();lastAdj=ts;goodRuns=0}}
-  else goodRuns=0;
+  if(avg>1/42&&lvl<7&&stuck<2){
+    if(avg>was*.94)stuck++;else stuck=0;                  // two cuts that bought nothing: the limit is not this page (a 30 Hz screen, a power saver)
+    was=avg;lvl++;lastAdj=ts;
+    // cheapest losses first: cloud detail, then resolution, then dots
+    if(lvl===1){Q.steps=Math.round(Q.steps*.72);Q.vol*=.8}else if(lvl===2)pr=Math.max(1,pr-.5);else if(lvl===3){Q.vol*=.75;Q.iters=8}
+    else if(lvl===4)pr=Math.max(.85,pr-.4);else if(lvl===5)thin=1.2;else if(lvl===6)pr=Math.max(.7,pr-.2);else thin=1.45;
+    volU.uSteps.value=Q.steps;applySize();
+  }
+}
+
+/* ---------- one step of time ---------- */
+let ts=0,travel=0;
+const wp=S(),oy=S(),op=S(),tgt={y:0,p:0},bz=S(5),bx=S(),by=S();
+const eul=new THREE.Euler(),m4=new THREE.Matrix4(),pv=new THREE.Vector2(),pp=new THREE.Vector2();
+const A3=new THREE.Vector3(),B3=new THREE.Vector3(),V3=new THREE.Vector3(),tmp=new THREE.Vector3();
+let brushOn=0,inited=false;
+function hitDepth(nx,ny){
+  // where the pointer touches the head, using the coarse copy of the dots
+  const e=R1.elements,c=U.uHC.value,L=U.uLens.value;let best=1e9;const r2=.0042;
+  for(let i=0;i<coarse.length;i+=4){
+    const x=coarse[i],y=coarse[i+1],z=coarse[i+2];
+    const X=e[0]*x+e[3]*y+e[6]*z+c.x,Y=e[1]*x+e[4]*y+e[7]*z+c.y,Z=-(e[2]*x+e[5]*y+e[8]*z+c.z);
+    const dx=(X/Z*L.x+L.z-nx)*U.uAsp.value*.5,dy=(Y/Z*L.y+L.w-ny)*.5;if(dx*dx+dy*dy<r2&&Z<best)best=Z;
+  }
+  return best<1e8?best:0;
+}
+function tick(dt){
+  ts+=dt;now=ts;U.uTime.value=ts;themeStep(ts);
+  const w=clamp(damp(wp,warpAt(ts),.6,dt),0,1);U.uWarp.value=w;
+  const rate=(.05+w*1.5)*(RM?.3:1);travel+=dt*rate;starU.uTravel.value=travel;starU.uRate.value=rate;
+  U.uWind.value.x-=dt*(.0045+.03*w)*(RM?.4:1);U.uWind.value.y+=dt*.0012;U.uWind.value.z+=dt*(.002+.035*w)*(RM?.4:1);
+
+  // light first, then air, then the head gathers itself
+  const flick=1+.05*Math.sin(ts*1.3)*Math.sin(ts*.37);
+  U.uSun.value=sstep(T.sun0,T.sun1,ts)*(LOOK.sun*flick+.35*w);
+  U.uAir.value=sstep(T.air0,T.air1,ts);
+  starU.uAmt.value=LOOK.stars*sstep(T.air0,T.air1,ts);
+  if(ts>T.ui&&!dotsEl.classList.contains('on'))dotsEl.classList.add('on');
+  if(!headReady&&ts>T.dots+.8&&!loadEl.classList.contains('on'))loadEl.classList.add('on');
+
+  // a hand-held camera, barely
+  const hh=RM?0:1,cx=(Math.sin(ts*.31)*.6+Math.sin(ts*.73+1.)*.3+Math.sin(ts*1.9)*.05)*hh,cy=(Math.sin(ts*.27+2.)*.6+Math.sin(ts*.61)*.3+Math.sin(ts*1.7+.6)*.05)*hh;
+  U.uCam.value.set(cx*.045,cy*.03,0);
+  const L=U.uLens.value;L.z=cx*.045/headD*L.x*.985;L.w=SHIFT+cy*.03/headD*L.y*.985;     // it keeps the head framed while it drifts
+
+  // keys: accelerate, carry weight, settle back
+  let ky=0,kp=0;for(const c of held){const k=KEY[c];if(k==='l')ky--;else if(k==='r')ky++;else if(k==='u')kp--;else kp++}
+  if(held.size){keyT=ts;
+    tgt.y=clamp(tgt.y+Math.sign(ky)*LOOK.turnRate*dt,-1.95,.85);tgt.p=clamp(tgt.p+Math.sign(kp)*LOOK.turnRate*.62*dt,-.34,.72)}
+  const away=ts-keyT>LOOK.backAfter;if(away){tgt.y=0;tgt.p=0}
+  damp(oy,tgt.y,away?1.15:.34,dt);damp(op,tgt.p,away?1.15:.34,dt);
+  R0.copy(R1);eul.set(LOOK.pitch+op.v,LOOK.yaw+oy.v,LOOK.roll-oy.vel*.03,'YXZ');R1.setFromMatrix4(m4.makeRotationFromEuler(eul));
+
+  U.uHeadIn.value=0;
+  if(headReady&&ts>T.dots){
+    if(headT0<0)headT0=ts;
+    const bk=ts-headT0;U.uHeadIn.value=sstep(0,2.2,bk);
+    dustU.uAmt.value=sstep(2,6,bk);
+    // the pointer in space
+    const depth0=coarse?hitDepth(ptr.x,ptr.y):0;
+    if(ptr.fresh){bx.v=ptr.x;by.v=ptr.y;bx.vel=by.vel=0;bz.v=(depth0||headD)+.05;bz.vel=0}
+    damp(bx,ptr.x,.045,dt);damp(by,ptr.y,.045,dt);damp(bz,(depth0||headD)+.05,.12,dt);
+    B3.set((bx.v-L.z)/L.x*bz.v,(by.v-L.w)/L.y*bz.v,-bz.v).add(U.uCam.value);
+    if(ptr.fresh){A3.copy(B3);V3.set(0,0,0);ptr.fresh=false}
+    if(dt>0){tmp.copy(B3).sub(A3).divideScalar(dt);tmp.z*=.3;V3.lerp(tmp,1-Math.exp(-dt*26))}
+    brushOn+=((ptr.on?1:0)-brushOn)*(1-Math.exp(-dt*18));
+    simU.uBV.value.copy(V3);simU.uBr.value.set(LOOK.brush,0,7,brushOn);
+    simU.uP1.value.set(LOOK.power,LOOK.toCam,LOOK.swirl,LOOK.lag);simU.uP2.value.set(LOOK.turb*(RM?.4:1),RM?0:LOOK.shed*sstep(7,11,bk),LOOK.loose,0);
+    if(!inited){inited=true;
+      if(RM){wipe(pstate.read);wipe(pstate.write)}
+      else{simU.uInit.value=1;simU.tD.value=simU.tV.value=null;pass(simMat,pstate.write);pstate.swap();simU.uInit.value=0}}
+    // small fixed-size steps, so it behaves the same at 30 or 144 fps
+    const n=Math.max(1,Math.ceil(dt/.0125));
+    for(let i=0;i<n;i++){
+      simU.uDt.value=dt/n;simU.uA.value.lerpVectors(A3,B3,i/n);simU.uB.value.lerpVectors(A3,B3,(i+1)/n);
+      if(i)simU.uM0.value=R1;else simU.uM0.value=R0;
+      simU.tD.value=pstate.read.textures[0];simU.tV.value=pstate.read.textures[1];pass(simMat,pstate.write);pstate.swap();
+    }
+    A3.copy(B3);
+    simU.tD.value=pstate.read.textures[0];simU.tV.value=pstate.read.textures[1];
+    wipe(splatRT);renderer.render(splatL.s,cam0);wipe(shadowRT);renderer.render(shadowL.s,cam0);
+    // the same stroke stirs the air
+    pp.set(bx.v*.5*U.uAsp.value,by.v*.5);pv.set(bx.vel*.5*U.uAsp.value,by.vel*.5);if(pv.length()>2.5)pv.setLength(2.5);
+    velU.uPtr.value.copy(pp);velU.uPtrV.value.copy(pv).multiplyScalar(brushOn);
+    velU.uEmit.value=LOOK.aura*sstep(3,8,bk)*(1+.6*w);
+  }
+  fluidStep(Math.min(dt,1/30));
+  lastDt=dt;
+}
+let lastDt=1/60;
+
+/* ---------- one frame of picture ---------- */
+function draw(){
+  // the air is marched at low resolution and built up over many frames
+  volN++;volU.uFrame.value=volN%1024;volU.uBlend.value=Math.max(1/volN,1-Math.exp(-Math.max(lastDt,1/120)*5.2));
+  volU.uAmt.value.set(LOOK.cloud,LOOK.aura,LOOK.haze,LOOK.sunK);
+  volU.tHB.value=vol.read.textures[0];volU.tHF.value=vol.read.textures[1];pass(volMat,vol.write);vol.swap();
+  backU.tB.value=vol.read.textures[0];frontU.tF.value=vol.read.textures[1];
+
+  skyU.uSky.value.set(LOOK.galaxy,1,0,0);
+  pass(skyMat,sceneRT);renderer.render(starScene,cam0);
+  pass(backMat,sceneRT);
+  dsU.uSrc.value=sceneRT.texture;dsU.uPx.value.set(1.6/sceneRT.width,1.6/sceneRT.height);dsU.uFirst.value=1;pass(dsMat,rayS);renderer.setRenderTarget(sceneRT);
+  if(headReady&&inited){
+    dotU.uFocus.value=headD-.42;
+    dotU.uL1.value.set(LOOK.key,LOOK.fill2,LOOK.rim,LOOK.sheen);dotU.uL2.value.set(LOOK.dotMin,LOOK.dotMax,LOOK.through,LOOK.aperture);dotU.uL3.value.set(LOOK.light,0,0,0);
+    renderer.render(dotL.s,cam0);
+  }
+  pass(frontMat,sceneRT);renderer.render(dustScene,cam0);
+
+  let src=sceneRT;
+  for(let i=0;i<BL;i++){dsU.uSrc.value=src.texture;dsU.uPx.value.set(1/src.width,1/src.height);dsU.uFirst.value=i?0:1;pass(dsMat,down[i]);src=down[i]}
+  let prev=down[BL-1];
+  for(let i=BL-2;i>=0;i--){usU.uSrc.value=prev.texture;usU.uBase.value=down[i].texture;usU.uPx.value.set(1/prev.width,1/prev.height);pass(usMat,up[i]);prev=up[i]}
+  rayU.uSrc.value=rayS.texture;rayU.uStep.value=.88;rayU.uThr.value=.30;rayU.uDecay.value=.86;pass(rayMat,rayA);
+  rayU.uSrc.value=rayA.texture;rayU.uStep.value=Math.pow(.88,1/12);rayU.uThr.value=0;rayU.uDecay.value=1;pass(rayMat,rayB);
+  anaU.uSrc.value=down[1].texture;anaU.uDx.value=.028;anaU.uThr.value=2.2;pass(anaMat,anaA);
+  anaU.uSrc.value=anaA.texture;anaU.uDx.value=.0035;anaU.uThr.value=0;pass(anaMat,anaB);
+  expU.uSrc.value=down[BL-1].texture;expU.uPrev.value=expo.read.texture;expU.uK.value=expoSet?1-Math.exp(-lastDt*1.1):1;expoSet=true;pass(expMat,expo.write);expo.swap();
+
+  finU.uBloom.value=up[0].texture;finU.uHal.value=up[3].texture;finU.uExp.value=expo.read.texture;
+  finU.uK1.value.set(LOOK.bloom,LOOK.halation,LOOK.rays,LOOK.streak);finU.uK2.value.set(LOOK.expo,LOOK.grain,1,0);finU.uK3.value.set(LOOK.sat,LOOK.contrast,0,0);
+  const k=LOOK.filmic,M=finU.uIn.value.set(.842479062253094,.0784335999999992,.0792237451477643,.0423282422610123,.878468636469772,.0791661274605434,.0423756549057051,.0784336,.879142973793104).elements;
+  for(let i=0;i<9;i++)M[i]=M[i]*k+(i%4?0:1-k);
+  finU.uOut.value.copy(finU.uIn.value).invert();
+  pass(finMat,null);
 }
 
 /* ---------- loop ---------- */
 canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
 canvas.addEventListener('webglcontextrestored',()=>location.reload());
-const t0=performance.now();let last=t0;
-const headW=new THREE.Vector3();
+let last=performance.now(),running=true;
 function frame(ms){
+  if(!running)return;
   requestAnimationFrame(frame);
-  const dt=Math.min(.05,(ms-last)/1000);last=ms;
-  const ts=(ms-t0)/1000;now=ts;
-  uTime.value=ts*(RM?.5:1);
-  themeStep(ts);
-
-  // still ↔ tunnel
-  const w=damp(wp,warpAt(ts),.6,dt);
-  uWarp.value=clamp(w,0,1);
-  travel+=dt*(.07+uWarp.value*1.5)*(RM?.4:1);
-  bgU.uTravel.value=travel;
-  lens.uniforms.uWarp.value=uWarp.value;
-
-  // intro
-  let build=0,bk=0;
-  if(faceReady){if(faceT0<0)faceT0=Math.max(T.face,ts+.3);bk=clamp((ts-faceT0)/T.faceDur,0,1);build=easeOut(bk)}
-  compU.uStar.value=sstep(T.star0,T.star1,ts)*(1-.82*sstep(T.exp0+.6,T.exp1,ts))*(1-sstep(0,.45,bk));
-  compU.uSz.value=.15+.85*sstep(T.star0,T.exp0+.4,ts);
-  const asp=camera.aspect,maxR=Math.hypot(asp*.5,.5)+.42;
-  const ek=clamp((ts-T.exp0)/(T.exp1-T.exp0),0,1);
-  compU.uR.value=ease3(ek)*maxR;
-  compU.uRing.value=sstep(0,.08,ek)*(1-sstep(.75,1,ek));
-  compU.uHalo.value=sstep(T.halo0,T.halo1,ts);
-  lens.uniforms.uAmt.value=sstep(T.exp0,T.exp1,ts);
-  lens.uniforms.uTime.value=ts;
-  if(ts>T.ui&&!dotsEl.classList.contains('on'))dotsEl.classList.add('on');
-  if(!faceReady&&ts>T.face&&!loadEl.classList.contains('on'))loadEl.classList.add('on');
-
-  // gaze target: pointer, or slow idle drift
-  const idle=ts-ptr.last>IDLE;
-  const tx=idle?.28*Math.sin(ts*.21)+.08*Math.sin(ts*.53):ptr.x;
-  const ty=idle?.12*Math.sin(ts*.29+1.)+.04:ptr.y;
-  damp(gx,tx,.38,dt);damp(gy,ty,.38,dt);
-  damp(bx,tx*.5*asp,.22,dt);damp(by,ty*.5,.22,dt);
-  damp(lx,tx,.6,dt);damp(ly,ty,.6,dt);
-  damp(amt,ts-ptr.last<1.2?1:.25,.5,dt);
-  if(dt>0)vel.set((bx.v-pbx)/dt,(by.v-pby)/dt);pbx=bx.v;pby=by.v;
-  bgU.uPtr.value.set(bx.v,by.v);bgU.uVel.value.lerp(vel,1-Math.exp(-dt*6));bgU.uAmt.value=amt.v;
-  bgU.uPar.value.set(-gx.v*.035,-gy.v*.025);
-
-  // the figure grows out of the light
-  root.visible=bk>0;
-  compU.uHeadA.value=HEAD_OPACITY*sstep(0,.12,bk);
-  partU.uAmt.value=sstep(.3,1,bk);
-  if(faceReady){
-    faceU.uBuild.value=ease3(bk);
-    const sc=(.06+.94*build)*(1+.04*uWarp.value);
-    root.scale.setScalar(sc);
-    root.position.y=FIG_YC*(1-sc)*.85+Math.sin(ts*.6)*.012*build;
-    pivot.rotation.set(-gy.v*.36,gx.v*.62,-gx.v*.045);
-    faceU.uLight.value.set(lx.v*2.6,ly.v*1.8+1.1,3.2);
-    root.localToWorld(headW.set(0,.2,0)).project(camera);
-    uHeadPos.value.set(headW.x*.5*asp,headW.y*.5);
-  }
-
-  renderer.setRenderTarget(bgRT);renderer.render(bgScene,flatCam);
-  renderer.setRenderTarget(headRT);renderer.setClearColor(0x000000,0);renderer.clear();
-  if(root.visible)renderer.render(headScene,camera);
-  renderer.setClearColor(0x000000,1);renderer.setRenderTarget(null);
-  composer.render(dt);
-  adapt(dt,ts);
+  const raw=Math.max(0,(ms-last)/1000);last=ms;const dt=Math.min(.05,raw);
+  tick(dt);draw();if(raw<.5)adapt(raw,ts);
 }
 requestAnimationFrame(frame);
+// a handle for checking frames by script: stop the loop, step time, draw
+window.__aura={LOOK,T,Q,U,get ready(){return headReady&&!!ridgeReady},get t(){return ts},get dots(){return ND},get lvl(){return lvl},pose:()=>[oy.v,op.v],stop(){running=false},
+  run(sec,dt=1/60){const n=Math.round(sec/dt);for(let i=0;i<n;i++)tick(dt);return ts},draw(n=1){for(let i=0;i<n;i++)draw()},
+  point(x,y){ptr.x=x;ptr.y=y;if(!ptr.on)ptr.fresh=true;ptr.on=true},off(){ptr.on=false},key(c,d){if(d)held.add(c);else held.delete(c);keyT=now},warp(v){warpForce=v},theme(i){startTo(i,now)},grade(i){for(let j=0;j<5;j++)cur[j].copy(TH[i][j]);tIdx=i;nextAt=1e9},refit(){applySize()}};
 }
 </script>
 </body>
